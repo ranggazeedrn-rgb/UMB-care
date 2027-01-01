@@ -1,0 +1,168 @@
+-- Data demo opsional untuk development dan pengujian dashboard.
+-- Berisi 7 tiket contoh lintas status, prioritas, dan bulan. Jalankan setelah db/seed.sql.
+-- Nama pelapor dan isi tiket adalah data fiktif untuk demo, bukan laporan nyata.
+
+BEGIN;
+
+INSERT INTO tickets (
+  ticket_code, reporter_name, reporter_contact,
+  category_id, division_id, assigned_to,
+  room_id, asset_id,
+  title, description, photo_url, priority, status,
+  resolution_note, resolution_photo_url, rating, feedback,
+  resolved_at, created_at, updated_at
+)
+SELECT
+  v.ticket_code,
+  v.reporter_name,
+  v.reporter_contact,
+  c.id,
+  c.division_id,
+  assignee.id,
+  r.id,
+  a.id,
+  v.title,
+  v.description,
+  NULL,
+  v.priority::ticket_priority,
+  v.status::ticket_status,
+  v.resolution_note,
+  NULL,
+  v.rating::smallint,
+  v.feedback,
+  v.resolved_at::timestamptz,
+  v.created_at::timestamptz,
+  v.updated_at::timestamptz
+FROM (VALUES
+  (
+    'UMBC-2026-0001', 'Rani Puspita', 'rani.puspita@student.umbcare.local',
+    'Hardware PC / Monitor', 'LAB-KOM-1', 'LAB1-PC-14', 'teknisi.it@umbcare.local',
+    'PC 14 tidak mau menyala',
+    'PC di meja 14 tidak menyala saat dipakai praktikum. Lampu monitor juga tidak ada reaksi.',
+    'TINGGI', 'SELESAI',
+    'RAM kotor, dibersihkan lalu diuji ulang dengan dua kali restart.',
+    5, 'Cepat, PC sudah bisa dipakai praktikum siang.',
+    '2026-11-04 10:40:00+07', '2026-11-04 08:14:00+07', '2026-11-04 10:40:00+07'
+  ),
+  (
+    'UMBC-2026-0002', 'Dosen Pengampu', 'dosen@umbcare.local',
+    'Jaringan Wi-Fi & LAN', 'R-201', NULL, 'teknisi.jaringan@umbcare.local',
+    'Wi-Fi lantai 2 sering putus',
+    'Koneksi Wi-Fi di Ruang 201 putus bergantian selama dua hari, terutama saat jam kuliah.',
+    'TINGGI', 'SELESAI',
+    'Access point lantai 2 diganti dan dikonfigurasi ulang.',
+    4, 'Sudah stabil, hanya sempat menunggu jadwal pengecekan.',
+    '2026-11-19 09:30:00+07', '2026-11-18 13:05:00+07', '2026-11-19 09:30:00+07'
+  ),
+  (
+    'UMBC-2026-0003', 'Bima Prakoso', 'bima.prakoso@student.umbcare.local',
+    'Listrik, Lampu & Stopkontak', 'LAB-KOM-1', NULL, 'teknisi.sarpras@umbcare.local',
+    'Stopkontak meja baris belakang berbau gosong',
+    'Stopkontak di baris belakang Lab Komputer 1 berbau gosong dan terasa panas. Belum dipakai setelah diketahui.',
+    'KRITIS', 'SELESAI',
+    'Stopkontak longgar diganti dan jalur kabel dicek.',
+    5, 'Langsung ditangani hari itu juga.',
+    '2026-11-25 08:05:00+07', '2026-11-25 07:10:00+07', '2026-11-25 08:05:00+07'
+  ),
+  (
+    'UMBC-2026-0004', 'Bima Prakoso', 'bima.prakoso@student.umbcare.local',
+    'AC & Ventilasi', 'LAB-KOM-2', 'LAB2-AC-01', 'teknisi.sarpras@umbcare.local',
+    'AC Lab Komputer 2 tidak dingin',
+    'AC menyala tetapi udara yang keluar tidak dingin sejak Senin. Ruangan terasa panas saat praktikum siang.',
+    'SEDANG', 'DIPROSES',
+    NULL::text,
+    NULL::smallint, NULL::text,
+    NULL::timestamptz, '2026-12-02 09:20:00+07', '2026-12-02 10:05:00+07'
+  ),
+  (
+    'UMBC-2026-0005', 'Sari Wulandari', 'sari.wulandari@umbcare.local',
+    'Proyektor & Perangkat Kelas', 'R-201', 'R201-PRJ-01', 'teknisi.sarpras@umbcare.local',
+    'Proyektor Ruang 201 menampilkan warna hijau',
+    'Seluruh gambar dari proyektor R-201 berwarna hijau dan garis vertikal muncul di sisi kanan.',
+    'SEDANG', 'MENUNGGU_SPAREPART',
+    NULL::text,
+    NULL::smallint, NULL::text,
+    NULL::timestamptz, '2026-12-09 11:15:00+07', '2026-12-10 08:40:00+07'
+  ),
+  (
+    'UMBC-2026-0006', 'Dewi Lestari', 'dewi.lestari@student.umbcare.local',
+    'Listrik, Lampu & Stopkontak', 'R-102', NULL, 'teknisi.sarpras@umbcare.local',
+    'Lampu Ruang 102 mati',
+    'Dua lampu di sisi depan Ruang 102 mati sejak kemarin.',
+    'TINGGI', 'DITOLAK',
+    'Sudah tercatat pada laporan lain untuk ruangan yang sama. Tiket ini ditutup sebagai duplikat.',
+    NULL::smallint, NULL::text,
+    NULL::timestamptz, '2026-12-15 08:30:00+07', '2026-12-15 09:10:00+07'
+  ),
+  (
+    'UMBC-2027-0001', 'Fajar Nugroho', 'fajar.nugroho@student.umbcare.local',
+    'Toilet & Sanitasi', 'TOILET-B1', NULL, NULL,
+    'Toilet Gedung B lantai 1 mampet',
+    'Air di kloset kedua tidak mau turun dan mulai meluap ke lantai.',
+    'SEDANG', 'MENUNGGU',
+    NULL::text,
+    NULL::smallint, NULL::text,
+    NULL::timestamptz, '2027-01-01 07:45:00+07', '2027-01-01 07:45:00+07'
+  )
+) AS v(
+  ticket_code, reporter_name, reporter_contact,
+  category_name, room_code, asset_code, assignee_email,
+  title, description, priority, status,
+  resolution_note, rating, feedback,
+  resolved_at, created_at, updated_at
+)
+JOIN categories c ON c.name = v.category_name
+JOIN rooms r ON r.code = v.room_code
+LEFT JOIN assets a ON a.asset_code = v.asset_code
+LEFT JOIN users assignee ON assignee.email = v.assignee_email
+WHERE TRUE
+ON CONFLICT (ticket_code) DO NOTHING;
+
+INSERT INTO ticket_logs (ticket_id, actor_id, actor_name, previous_status, new_status, note, created_at)
+SELECT
+  t.id,
+  u.id,
+  l.actor_name,
+  l.previous_status::ticket_status,
+  l.new_status::ticket_status,
+  l.note,
+  l.created_at::timestamptz
+FROM (VALUES
+  ('UMBC-2026-0001', 'Rani Puspita', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-04 08:14:00+07'),
+  ('UMBC-2026-0001', 'Teknisi IT & Lab Komputer', 'MENUNGGU', 'DIPROSES', 'Menerima tiket dan mengecek unit PC 14.', '2026-11-04 08:35:00+07'),
+  ('UMBC-2026-0001', 'Teknisi IT & Lab Komputer', 'DIPROSES', 'SELESAI', 'RAM dibersihkan, PC menyala normal.', '2026-11-04 10:40:00+07'),
+
+  ('UMBC-2026-0002', 'Dosen Pengampu', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-18 13:05:00+07'),
+  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'MENUNGGU', 'DIPROSES', 'Mengecek sinyal dan log access point lantai 2.', '2026-11-18 15:20:00+07'),
+  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'DIPROSES', 'MENUNGGU_SPAREPART', 'Menunggu unit access point pengganti.', '2026-11-18 16:10:00+07'),
+  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'MENUNGGU_SPAREPART', 'SELESAI', 'Access point diganti, sinyal stabil di Ruang 201.', '2026-11-19 09:30:00+07'),
+
+  ('UMBC-2026-0003', 'Bima Prakoso', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-25 07:10:00+07'),
+  ('UMBC-2026-0003', 'Teknisi Sarana & Prasarana', 'MENUNGGU', 'DIPROSES', 'Stopkontak diisolasi sementara.', '2026-11-25 07:25:00+07'),
+  ('UMBC-2026-0003', 'Teknisi Sarana & Prasarana', 'DIPROSES', 'SELESAI', 'Stopkontak diganti, jalur kabel aman.', '2026-11-25 08:05:00+07'),
+
+  ('UMBC-2026-0004', 'Bima Prakoso', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-12-02 09:20:00+07'),
+  ('UMBC-2026-0004', 'Teknisi Sarana & Prasarana', 'MENUNGGU', 'DIPROSES', 'Pengecekan tekanan freon dijadwalkan minggu ini.', '2026-12-02 10:05:00+07'),
+
+  ('UMBC-2026-0005', 'Sari Wulandari', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-12-09 11:15:00+07'),
+  ('UMBC-2026-0005', 'Teknisi Sarana & Prasarana', 'MENUNGGU', 'DIPROSES', 'Panel LCD proyektor perlu diganti.', '2026-12-09 13:30:00+07'),
+  ('UMBC-2026-0005', 'Teknisi Sarana & Prasarana', 'DIPROSES', 'MENUNGGU_SPAREPART', 'Menunggu unit proyektor pengganti dari gudang.', '2026-12-10 08:40:00+07'),
+
+  ('UMBC-2026-0006', 'Dewi Lestari', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-12-15 08:30:00+07'),
+  ('UMBC-2026-0006', 'Admin UMB-Care', 'MENUNGGU', 'DITOLAK', 'Duplikat laporan lampu R-102 yang sudah masuk. Pantau tiket utama.', '2026-12-15 09:10:00+07'),
+
+  ('UMBC-2027-0001', 'Fajar Nugroho', NULL, 'MENUNGGU', 'Tiket dibuat lewat mode lapor cepat.', '2027-01-01 07:45:00+07')
+) AS l(ticket_code, actor_name, previous_status, new_status, note, created_at)
+JOIN tickets t ON t.ticket_code = l.ticket_code
+LEFT JOIN users u ON u.full_name = l.actor_name
+WHERE TRUE
+AND NOT EXISTS (
+  SELECT 1
+  FROM ticket_logs existing
+  WHERE existing.ticket_id = t.id
+    AND existing.new_status = l.new_status::ticket_status
+    AND existing.created_at = l.created_at::timestamptz
+)
+ORDER BY l.created_at;
+
+COMMIT;
