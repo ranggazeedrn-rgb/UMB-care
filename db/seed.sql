@@ -1,6 +1,21 @@
 -- Seed data awal UMB-Care: master data fasilitas dan kategori saja.
--- Jalankan setelah db/migrations/0001_init.sql. Semua insert aman diulang
--- dan tidak menimpa data yang sudah ada (ON CONFLICT DO NOTHING).
+-- PENTING: jalankan SETELAH db/migrations/0001_init.sql,
+-- 0002_triage.sql, dan 0003_affected_count.sql (seed menulis kolom
+-- is_active dari migrasi 0003). scripts/db-setup.ts menjalankan urutan
+-- 0001 + 0002 + 0003 + seed ini; mode --seed-only mengasumsikan ketiga
+-- migrasi sudah terpasang.
+--
+-- Denah resmi: 1 gedung (Gedung Utama, 2 lantai), 10 ruangan/area aktif,
+-- 40 PC praktikum (20 per lab di lantai 2). Slug QR ruangan = kode
+-- ruangan dan slug QR aset = kode aset (mis. LAB-208, LAB208-PC-01),
+-- sehingga stiker mengarah ke /lapor?room=LAB-208 atau
+-- /lapor?asset=LAB208-PC-01.
+--
+-- Aman dijalankan ulang: divisi/kategori ON CONFLICT DO NOTHING; gedung,
+-- ruangan, dan aset denah baru di-upsert by code agar nama/lantai/tipe
+-- dan is_active=true tersinkron. Di akhir, master lama generik yang
+-- dikenal dinonaktifkan (is_active=false), TIDAK dihapus, agar riwayat
+-- tiket lama tetap punya relasi; QR lama jatuh ke pilihan manual.
 -- Akun pengguna TIDAK dibuat di sini: akun demo berpassword tetap hanya
 -- ada di db/seed-demo.sql yang opt-in lewat flag --demo.
 
@@ -34,71 +49,90 @@ JOIN divisions d ON d.name = c.division_name
 ON CONFLICT (name) DO NOTHING;
 
 INSERT INTO buildings (code, name, floors) VALUES
-  ('GD-A', 'Gedung A', 3),
-  ('GD-B', 'Gedung B', 2)
-ON CONFLICT (code) DO NOTHING;
+  ('GEDUNG-UTAMA', 'Gedung Utama Universitas Mayasari Bakti', 2)
+ON CONFLICT (code) DO UPDATE SET
+  name = EXCLUDED.name,
+  floors = EXCLUDED.floors;
 
-INSERT INTO rooms (building_id, code, name, floor, room_type, qr_code_slug)
-SELECT b.id, r.code, r.name, r.floor, r.room_type, r.qr_code_slug
+-- Ruangan/area denah resmi. qr_code_slug = code.
+INSERT INTO rooms (building_id, code, name, floor, room_type, qr_code_slug, is_active)
+SELECT b.id, r.code, r.name, r.floor, r.room_type, r.code, TRUE
 FROM (VALUES
-  ('GD-A', 'LAB-KOM-1', 'Lab Komputer 1', 1, 'LAB_KOMPUTER', 'LAB1'),
-  ('GD-A', 'LAB-KOM-2', 'Lab Komputer 2', 1, 'LAB_KOMPUTER', 'LAB2'),
-  ('GD-A', 'R-101', 'Ruang Kelas 101', 1, 'KELAS', 'R101'),
-  ('GD-A', 'R-102', 'Ruang Kelas 102', 1, 'KELAS', 'R102'),
-  ('GD-A', 'R-201', 'Ruang Kelas 201', 2, 'KELAS', 'R201'),
-  ('GD-A', 'R-DOSEN-A', 'Ruang Dosen Gedung A', 2, 'KANTOR', 'RDOSENA'),
-  ('GD-A', 'AULA-A', 'Aula Gedung A', 3, 'UMUM', 'AULAA'),
-  ('GD-B', 'R-301', 'Ruang Kelas 301', 1, 'KELAS', 'R301'),
-  ('GD-B', 'R-302', 'Ruang Kelas 302', 2, 'KELAS', 'R302'),
-  ('GD-B', 'TOILET-B1', 'Toilet Gedung B Lantai 1', 1, 'UMUM', 'TOILETB1'),
-  ('GD-B', 'KANTOR-BAAK', 'Kantor BAAK', 1, 'KANTOR', 'BAAK')
-) AS r(building_code, code, name, floor, room_type, qr_code_slug)
-JOIN buildings b ON b.code = r.building_code
+  ('LAB-208', 'Lab Komputer 208', 2, 'LAB_KOMPUTER'),
+  ('LAB-209', 'Lab Komputer 209', 2, 'LAB_KOMPUTER'),
+  ('R-SERVER', 'Ruang Server', 2, 'KANTOR'),
+  ('R-MARKETING', 'Ruang Marketing', 2, 'KANTOR'),
+  ('R-DEKAN-FI', 'Ruang Dekan Fakultas Informatika', 2, 'KANTOR'),
+  ('LOBI', 'Lobi Utama', 1, 'UMUM'),
+  ('KORIDOR-L1', 'Koridor Lantai 1', 1, 'UMUM'),
+  ('KELAS-101', 'Ruang Kelas 101', 1, 'KELAS'),
+  ('PERPUSTAKAAN', 'Perpustakaan', 1, 'UMUM'),
+  ('TOILET-L1', 'Toilet Lantai 1', 1, 'UMUM')
+) AS r(code, name, floor, room_type)
+JOIN buildings b ON b.code = 'GEDUNG-UTAMA'
 WHERE TRUE
-ON CONFLICT DO NOTHING;
+ON CONFLICT (code) DO UPDATE SET
+  building_id = EXCLUDED.building_id,
+  name = EXCLUDED.name,
+  floor = EXCLUDED.floor,
+  room_type = EXCLUDED.room_type,
+  qr_code_slug = EXCLUDED.qr_code_slug,
+  is_active = TRUE;
 
--- PC Lab Komputer 1: LAB1-PC-01 sampai LAB1-PC-20, slug QR LAB1-PC01 sampai LAB1-PC20.
-INSERT INTO assets (room_id, asset_code, name, asset_type, specs, qr_code_slug)
+-- PC Lab Komputer 208: LAB208-PC-01 sampai LAB208-PC-20, slug = kode aset.
+INSERT INTO assets (room_id, asset_code, name, asset_type, specs, qr_code_slug, is_active)
 SELECT r.id,
-       'LAB1-PC-' || LPAD(n::text, 2, '0'),
+       'LAB208-PC-' || LPAD(n::text, 2, '0'),
        'PC Praktikum ' || LPAD(n::text, 2, '0'),
        'PC',
        'Core i5, RAM 16GB, SSD 512GB',
-       'LAB1-PC' || LPAD(n::text, 2, '0')
+       'LAB208-PC-' || LPAD(n::text, 2, '0'),
+       TRUE
 FROM rooms r
 CROSS JOIN generate_series(1, 20) AS n
-WHERE r.code = 'LAB-KOM-1'
-ON CONFLICT DO NOTHING;
+WHERE r.code = 'LAB-208'
+ON CONFLICT (asset_code) DO UPDATE SET
+  room_id = EXCLUDED.room_id,
+  name = EXCLUDED.name,
+  asset_type = EXCLUDED.asset_type,
+  specs = EXCLUDED.specs,
+  qr_code_slug = EXCLUDED.qr_code_slug,
+  is_active = TRUE;
 
--- PC Lab Komputer 2: LAB2-PC-01 sampai LAB2-PC-20, slug QR LAB2-PC01 sampai LAB2-PC20.
-INSERT INTO assets (room_id, asset_code, name, asset_type, specs, qr_code_slug)
+-- PC Lab Komputer 209: LAB209-PC-01 sampai LAB209-PC-20, slug = kode aset.
+INSERT INTO assets (room_id, asset_code, name, asset_type, specs, qr_code_slug, is_active)
 SELECT r.id,
-       'LAB2-PC-' || LPAD(n::text, 2, '0'),
+       'LAB209-PC-' || LPAD(n::text, 2, '0'),
        'PC Praktikum ' || LPAD(n::text, 2, '0'),
        'PC',
        'Core i5, RAM 16GB, SSD 512GB',
-       'LAB2-PC' || LPAD(n::text, 2, '0')
+       'LAB209-PC-' || LPAD(n::text, 2, '0'),
+       TRUE
 FROM rooms r
 CROSS JOIN generate_series(1, 20) AS n
-WHERE r.code = 'LAB-KOM-2'
-ON CONFLICT DO NOTHING;
+WHERE r.code = 'LAB-209'
+ON CONFLICT (asset_code) DO UPDATE SET
+  room_id = EXCLUDED.room_id,
+  name = EXCLUDED.name,
+  asset_type = EXCLUDED.asset_type,
+  specs = EXCLUDED.specs,
+  qr_code_slug = EXCLUDED.qr_code_slug,
+  is_active = TRUE;
 
-INSERT INTO assets (room_id, asset_code, name, asset_type, specs, qr_code_slug)
-SELECT r.id, a.asset_code, a.name, a.asset_type, a.specs, a.qr_code_slug
-FROM (VALUES
-  ('LAB-KOM-1', 'LAB1-PRJ-01', 'Proyektor Lab Komputer 1', 'PROYEKTOR', 'Full HD, 3600 lumens', 'LAB1-PRJ01'),
-  ('LAB-KOM-1', 'LAB1-AC-01', 'AC Lab Komputer 1', 'AC', 'Split 1.5 PK', 'LAB1-AC01'),
-  ('LAB-KOM-1', 'LAB1-AP-01', 'Access Point Lab Komputer 1', 'ROUTER', 'Wi-Fi 6, ceiling mount', 'LAB1-AP01'),
-  ('LAB-KOM-2', 'LAB2-PRJ-01', 'Proyektor Lab Komputer 2', 'PROYEKTOR', 'Full HD, 3600 lumens', 'LAB2-PRJ01'),
-  ('LAB-KOM-2', 'LAB2-AC-01', 'AC Lab Komputer 2', 'AC', 'Split 1.5 PK', 'LAB2-AC01'),
-  ('LAB-KOM-2', 'LAB2-AP-01', 'Access Point Lab Komputer 2', 'ROUTER', 'Wi-Fi 6, ceiling mount', 'LAB2-AP01'),
-  ('R-101', 'R101-PRJ-01', 'Proyektor Ruang Kelas 101', 'PROYEKTOR', 'Full HD, 3600 lumens', 'R101-PRJ01'),
-  ('R-101', 'R101-AC-01', 'AC Ruang Kelas 101', 'AC', 'Split 1.5 PK', 'R101-AC01'),
-  ('R-201', 'R201-PRJ-01', 'Proyektor Ruang Kelas 201', 'PROYEKTOR', 'Full HD, 3600 lumens', 'R201-PRJ01'),
-  ('AULA-A', 'AULAA-AC-01', 'AC Aula Gedung A', 'AC', 'Cassette 3 PK', 'AULAA-AC01')
-) AS a(room_code, asset_code, name, asset_type, specs, qr_code_slug)
-JOIN rooms r ON r.code = a.room_code
-WHERE TRUE
-ON CONFLICT DO NOTHING;
+-- Master lama generik (seed sebelum denah resmi) dinonaktifkan, bukan
+-- dihapus: tiket lama tetap berelasi, tetapi ruangan/aset ini tidak lagi
+-- muncul di form laporan, label QR, atau generator QR admin.
+UPDATE rooms SET is_active = FALSE
+WHERE code IN (
+  'LAB-KOM-1', 'LAB-KOM-2', 'R-101', 'R-102', 'R-201', 'R-DOSEN-A',
+  'AULA-A', 'R-301', 'R-302', 'TOILET-B1', 'KANTOR-BAAK'
+);
+
+UPDATE assets SET is_active = FALSE
+WHERE asset_code LIKE 'LAB1-%'
+   OR asset_code LIKE 'LAB2-%'
+   OR asset_code LIKE 'R101-%'
+   OR asset_code LIKE 'R201-%'
+   OR asset_code LIKE 'AULAA-%';
 
 COMMIT;

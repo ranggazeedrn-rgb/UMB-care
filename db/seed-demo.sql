@@ -96,7 +96,7 @@ SELECT
 FROM (VALUES
   (
     'UMBC-2026-0001', 'Rani Puspita', 'rani.puspita@student.umbcare.local',
-    'Hardware PC / Monitor', 'LAB-KOM-1', 'LAB1-PC-14', 'teknisi.it@umbcare.local',
+    'Hardware PC / Monitor', 'LAB-208', 'LAB208-PC-14', 'teknisi.it@umbcare.local',
     'PC 14 tidak mau menyala',
     'PC di meja 14 tidak menyala saat dipakai praktikum. Lampu monitor juga tidak ada reaksi.',
     'TINGGI', 'SELESAI',
@@ -106,9 +106,9 @@ FROM (VALUES
   ),
   (
     'UMBC-2026-0002', 'Dosen Pengampu', 'dosen@umbcare.local',
-    'Jaringan Wi-Fi & LAN', 'R-201', NULL, 'teknisi.jaringan@umbcare.local',
+    'Jaringan Wi-Fi & LAN', 'LAB-209', NULL, 'teknisi.jaringan@umbcare.local',
     'Wi-Fi lantai 2 sering putus',
-    'Koneksi Wi-Fi di Ruang 201 putus bergantian selama dua hari, terutama saat jam kuliah.',
+    'Koneksi Wi-Fi di Lab Komputer 209 putus bergantian selama dua hari, terutama saat jam kuliah.',
     'TINGGI', 'SELESAI',
     'Access point lantai 2 diganti dan dikonfigurasi ulang.',
     4, 'Sudah stabil, hanya sempat menunggu jadwal pengecekan.',
@@ -116,9 +116,9 @@ FROM (VALUES
   ),
   (
     'UMBC-2026-0003', 'Bima Prakoso', 'bima.prakoso@student.umbcare.local',
-    'Listrik, Lampu & Stopkontak', 'LAB-KOM-1', NULL, 'teknisi.sarpras@umbcare.local',
+    'Listrik, Lampu & Stopkontak', 'LAB-208', NULL, 'teknisi.sarpras@umbcare.local',
     'Stopkontak meja baris belakang berbau gosong',
-    'Stopkontak di baris belakang Lab Komputer 1 berbau gosong dan terasa panas. Belum dipakai setelah diketahui.',
+    'Stopkontak di baris belakang Lab Komputer 208 berbau gosong dan terasa panas. Belum dipakai setelah diketahui.',
     'KRITIS', 'SELESAI',
     'Stopkontak longgar diganti dan jalur kabel dicek.',
     5, 'Langsung ditangani hari itu juga.',
@@ -126,8 +126,8 @@ FROM (VALUES
   ),
   (
     'UMBC-2026-0004', 'Bima Prakoso', 'bima.prakoso@student.umbcare.local',
-    'AC & Ventilasi', 'LAB-KOM-2', 'LAB2-AC-01', 'teknisi.sarpras@umbcare.local',
-    'AC Lab Komputer 2 tidak dingin',
+    'AC & Ventilasi', 'LAB-209', NULL, 'teknisi.sarpras@umbcare.local',
+    'AC Lab Komputer 209 tidak dingin',
     'AC menyala tetapi udara yang keluar tidak dingin sejak Senin. Ruangan terasa panas saat praktikum siang.',
     'SEDANG', 'DIPROSES',
     NULL::text,
@@ -136,9 +136,9 @@ FROM (VALUES
   ),
   (
     'UMBC-2026-0005', 'Sari Wulandari', 'sari.wulandari@umbcare.local',
-    'Proyektor & Perangkat Kelas', 'R-201', 'R201-PRJ-01', 'teknisi.sarpras@umbcare.local',
-    'Proyektor Ruang 201 menampilkan warna hijau',
-    'Seluruh gambar dari proyektor R-201 berwarna hijau dan garis vertikal muncul di sisi kanan.',
+    'Proyektor & Perangkat Kelas', 'KELAS-101', NULL, 'teknisi.sarpras@umbcare.local',
+    'Proyektor Ruang Kelas 101 menampilkan warna hijau',
+    'Seluruh gambar dari proyektor Ruang Kelas 101 berwarna hijau dan garis vertikal muncul di sisi kanan.',
     'SEDANG', 'MENUNGGU_SPAREPART',
     NULL::text,
     NULL::smallint, NULL::text,
@@ -146,9 +146,9 @@ FROM (VALUES
   ),
   (
     'UMBC-2026-0006', 'Dewi Lestari', 'dewi.lestari@student.umbcare.local',
-    'Listrik, Lampu & Stopkontak', 'R-102', NULL, 'teknisi.sarpras@umbcare.local',
-    'Lampu Ruang 102 mati',
-    'Dua lampu di sisi depan Ruang 102 mati sejak kemarin.',
+    'Listrik, Lampu & Stopkontak', 'KELAS-101', NULL, 'teknisi.sarpras@umbcare.local',
+    'Lampu Ruang Kelas 101 mati',
+    'Dua lampu di sisi depan Ruang Kelas 101 mati sejak kemarin.',
     'TINGGI', 'DITOLAK',
     'Sudah tercatat pada laporan lain untuk ruangan yang sama. Tiket ini ditutup sebagai duplikat.',
     NULL::smallint, NULL::text,
@@ -156,8 +156,8 @@ FROM (VALUES
   ),
   (
     'UMBC-2027-0001', 'Fajar Nugroho', 'fajar.nugroho@student.umbcare.local',
-    'Toilet & Sanitasi', 'TOILET-B1', NULL, NULL,
-    'Toilet Gedung B lantai 1 mampet',
+    'Toilet & Sanitasi', 'TOILET-L1', NULL, NULL,
+    'Toilet lantai 1 mampet',
     'Air di kloset kedua tidak mau turun dan mulai meluap ke lantai.',
     'SEDANG', 'MENUNGGU',
     NULL::text,
@@ -195,7 +195,7 @@ FROM (VALUES
   ('UMBC-2026-0002', 'Dosen Pengampu', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-18 13:05:00+07'),
   ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'teknisi.jaringan@umbcare.local', 'MENUNGGU', 'DIPROSES', 'Mengecek sinyal dan log access point lantai 2.', '2026-11-18 15:20:00+07'),
   ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'teknisi.jaringan@umbcare.local', 'DIPROSES', 'MENUNGGU_SPAREPART', 'Menunggu unit access point pengganti.', '2026-11-18 16:10:00+07'),
-  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'teknisi.jaringan@umbcare.local', 'MENUNGGU_SPAREPART', 'SELESAI', 'Access point diganti, sinyal stabil di Ruang 201.', '2026-11-19 09:30:00+07'),
+  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'teknisi.jaringan@umbcare.local', 'MENUNGGU_SPAREPART', 'SELESAI', 'Access point diganti, sinyal stabil di Lab Komputer 209.', '2026-11-19 09:30:00+07'),
 
   ('UMBC-2026-0003', 'Bima Prakoso', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-25 07:10:00+07'),
   ('UMBC-2026-0003', 'Teknisi Sarana & Prasarana', 'teknisi.sarpras@umbcare.local', 'MENUNGGU', 'DIPROSES', 'Stopkontak diisolasi sementara.', '2026-11-25 07:25:00+07'),
@@ -209,7 +209,7 @@ FROM (VALUES
   ('UMBC-2026-0005', 'Teknisi Sarana & Prasarana', 'teknisi.sarpras@umbcare.local', 'DIPROSES', 'MENUNGGU_SPAREPART', 'Menunggu unit proyektor pengganti dari gudang.', '2026-12-10 08:40:00+07'),
 
   ('UMBC-2026-0006', 'Dewi Lestari', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-12-15 08:30:00+07'),
-  ('UMBC-2026-0006', 'Admin UMB-Care', 'admin@umbcare.local', 'MENUNGGU', 'DITOLAK', 'Duplikat laporan lampu R-102 yang sudah masuk. Pantau tiket utama.', '2026-12-15 09:10:00+07'),
+  ('UMBC-2026-0006', 'Admin UMB-Care', 'admin@umbcare.local', 'MENUNGGU', 'DITOLAK', 'Duplikat laporan lampu Ruang Kelas 101 yang sudah masuk. Pantau tiket utama.', '2026-12-15 09:10:00+07'),
 
   ('UMBC-2027-0001', 'Fajar Nugroho', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat mode lapor cepat.', '2027-01-01 07:45:00+07')
 ) AS l(ticket_code, actor_name, actor_email, previous_status, new_status, note, created_at)
