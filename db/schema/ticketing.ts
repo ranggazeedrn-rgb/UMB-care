@@ -62,7 +62,12 @@ export const tickets = pgTable(
 
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    // Trigger set_updated_at di SQL adalah pengaman di database; $onUpdate
+    // membuat perilaku yang sama terlihat dari sisi Drizzle.
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index("idx_tickets_status").on(table.status),

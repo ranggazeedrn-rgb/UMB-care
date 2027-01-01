@@ -30,14 +30,20 @@ Alasan: `next build` dan halaman landing tidak boleh gagal hanya karena database
 
 Konsekuensi: kode server yang membutuhkan database harus memanggil `getDb()` di dalam handler, bukan di level modul.
 
-### 4. Akun development berpassword tetap di seed
+### 4. Akun demo berpassword tetap hanya di seed demo opt-in
 
-`db/seed.sql` membuat enam akun development dengan password `UMBCare2027!` yang di-hash `pgcrypto` bcrypt. Seed demo berada di file terpisah (`db/seed-demo.sql`) dan hanya dijalankan dengan flag `--demo` atau `npm run db:setup:demo`.
+Enam akun demo (1 admin, 4 teknisi per divisi, 1 pelapor) dengan password tetap yang tertulis di repo hanya dibuat oleh `db/seed-demo.sql`, yang dijalankan lewat flag `--demo` atau `npm run db:setup:demo`. `db/seed.sql` hanya berisi master data, sehingga setup default tidak pernah menciptakan akun berpassword diketahui. Hash memakai `pgcrypto` bcrypt cost 12.
 
-Alasan: Phase 2 butuh akun teknisi per divisi dan admin untuk menguji workspace. Memisahkan seed demo menjaga database produksi tetap hanya berisi master data. Password hanya untuk development dan wajib diganti sebelum dipakai di lingkungan nyata.
+Alasan: Phase 2 butuh akun teknisi per divisi dan admin untuk menguji workspace, tetapi akun berpassword publik tidak boleh ikut terbuat di database produksi. File seed demo tidak boleh dijalankan ke database produksi; bila terlanjur, password keenam akun wajib diganti atau akunnya dinonaktifkan.
+
+Catatan perubahan: keputusan awal menaruh akun ini di `db/seed.sql`; dipindahkan ke seed demo saat penuntasan Phase 1 setelah audit menemukan setup default akan menciptakan akun admin berpassword diketahui.
 
 ## Ditunda
 
 - Autentikasi dan sesi (Phase berikutnya, belum ada di scope Phase 1).
-- Penomoran tiket otomatis (`UMBC-YYYY-NNNN`) di database; helper `lib/ticket-code.ts` sudah tersedia, alokasi nomor berurutan menyusul bersama `/lapor`.
 - Penyimpanan foto (Supabase Storage / Cloudinary / UploadThing) belum dipilih.
+
+## Pembaruan penuntasan Phase 1
+
+- Penomoran tiket otomatis selesai di fondasi: `db/tickets.ts` (`insertTicketWithGeneratedCode`) mengalokasikan `UMBC-YYYY-NNNN` di dalam transaksi dengan `pg_advisory_xact_lock` per tahun, menghitung dari kode terbesar yang sudah ada, dan mengulang transaksi bila unique constraint `ticket_code` tetap tertabrak. Helper murni ada di `lib/ticket-code.ts`.
+- Migrasi `0001_init.sql` aman dijalankan ulang agar `db:setup` bisa diulang; perubahan skema berikutnya tetap wajib lewat file migrasi baru, dan jurnal drizzle-kit belum dibuat, jadi jangan menjalankan `drizzle-kit generate`/`push` sebelum baseline jurnal disiapkan.

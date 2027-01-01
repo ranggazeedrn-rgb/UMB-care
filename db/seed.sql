@@ -1,6 +1,8 @@
--- Seed data awal UMB-Care: master data fasilitas, kategori, dan akun development.
--- Jalankan setelah db/migrations/0001_init.sql. Semua insert aman diulang.
--- Akun di bawah hanya untuk development. Password: UMBCare2027! (hash bcrypt via pgcrypto).
+-- Seed data awal UMB-Care: master data fasilitas dan kategori saja.
+-- Jalankan setelah db/migrations/0001_init.sql. Semua insert aman diulang
+-- dan tidak menimpa data yang sudah ada (ON CONFLICT DO NOTHING).
+-- Akun pengguna TIDAK dibuat di sini: akun demo berpassword tetap hanya
+-- ada di db/seed-demo.sql yang opt-in lewat flag --demo.
 
 BEGIN;
 
@@ -53,7 +55,7 @@ FROM (VALUES
 ) AS r(building_code, code, name, floor, room_type, qr_code_slug)
 JOIN buildings b ON b.code = r.building_code
 WHERE TRUE
-ON CONFLICT (code) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- PC Lab Komputer 1: LAB1-PC-01 sampai LAB1-PC-20, slug QR LAB1-PC01 sampai LAB1-PC20.
 INSERT INTO assets (room_id, asset_code, name, asset_type, specs, qr_code_slug)
@@ -66,7 +68,7 @@ SELECT r.id,
 FROM rooms r
 CROSS JOIN generate_series(1, 20) AS n
 WHERE r.code = 'LAB-KOM-1'
-ON CONFLICT (asset_code) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- PC Lab Komputer 2: LAB2-PC-01 sampai LAB2-PC-20, slug QR LAB2-PC01 sampai LAB2-PC20.
 INSERT INTO assets (room_id, asset_code, name, asset_type, specs, qr_code_slug)
@@ -79,7 +81,7 @@ SELECT r.id,
 FROM rooms r
 CROSS JOIN generate_series(1, 20) AS n
 WHERE r.code = 'LAB-KOM-2'
-ON CONFLICT (asset_code) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 INSERT INTO assets (room_id, asset_code, name, asset_type, specs, qr_code_slug)
 SELECT r.id, a.asset_code, a.name, a.asset_type, a.specs, a.qr_code_slug
@@ -97,58 +99,6 @@ FROM (VALUES
 ) AS a(room_code, asset_code, name, asset_type, specs, qr_code_slug)
 JOIN rooms r ON r.code = a.room_code
 WHERE TRUE
-ON CONFLICT (asset_code) DO NOTHING;
-
-INSERT INTO users (full_name, email, password_hash, role, division_id, nim_or_nip)
-VALUES
-  (
-    'Admin UMB-Care',
-    'admin@umbcare.local',
-    crypt('UMBCare2027!', gen_salt('bf')),
-    'ADMIN',
-    NULL,
-    NULL
-  ),
-  (
-    'Teknisi IT & Lab Komputer',
-    'teknisi.it@umbcare.local',
-    crypt('UMBCare2027!', gen_salt('bf')),
-    'TEKNISI',
-    (SELECT id FROM divisions WHERE name = 'IT & Lab Komputer'),
-    'NIP-IT-01'
-  ),
-  (
-    'Teknisi Jaringan & Wi-Fi',
-    'teknisi.jaringan@umbcare.local',
-    crypt('UMBCare2027!', gen_salt('bf')),
-    'TEKNISI',
-    (SELECT id FROM divisions WHERE name = 'Jaringan & Wi-Fi'),
-    'NIP-JAR-01'
-  ),
-  (
-    'Teknisi Sarana & Prasarana',
-    'teknisi.sarpras@umbcare.local',
-    crypt('UMBCare2027!', gen_salt('bf')),
-    'TEKNISI',
-    (SELECT id FROM divisions WHERE name = 'Sarana & Prasarana'),
-    'NIP-SRP-01'
-  ),
-  (
-    'Petugas Kebersihan & Sanitasi',
-    'teknisi.kebersihan@umbcare.local',
-    crypt('UMBCare2027!', gen_salt('bf')),
-    'TEKNISI',
-    (SELECT id FROM divisions WHERE name = 'Kebersihan & Sanitasi'),
-    'NIP-KBS-01'
-  ),
-  (
-    'Pelapor Demo',
-    'mahasiswa@umbcare.local',
-    crypt('UMBCare2027!', gen_salt('bf')),
-    'PELAPOR',
-    NULL,
-    '2027010001'
-  )
-ON CONFLICT (email) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 COMMIT;

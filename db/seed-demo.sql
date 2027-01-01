@@ -1,8 +1,68 @@
 -- Data demo opsional untuk development dan pengujian dashboard.
--- Berisi 7 tiket contoh lintas status, prioritas, dan bulan. Jalankan setelah db/seed.sql.
+-- Berisi 6 akun demo dan 7 tiket contoh lintas status, prioritas, dan bulan.
+-- Jalankan setelah db/seed.sql, hanya lewat flag --demo.
+--
+-- PERINGATAN: akun demo di bawah memakai password tetap yang tertulis di
+-- repo (UMBCare2027!, hash bcrypt cost 12 via pgcrypto). JANGAN jalankan
+-- file ini ke database produksi atau yang bisa diakses publik. Bila pernah
+-- terlanjur, segera ganti password atau nonaktifkan keenam akun demo.
 -- Nama pelapor dan isi tiket adalah data fiktif untuk demo, bukan laporan nyata.
 
 BEGIN;
+
+INSERT INTO users (full_name, email, password_hash, role, division_id, nim_or_nip)
+VALUES
+  (
+    'Admin UMB-Care',
+    'admin@umbcare.local',
+    crypt('UMBCare2027!', gen_salt('bf', 12)),
+    'ADMIN',
+    NULL,
+    NULL
+  ),
+  (
+    'Teknisi IT & Lab Komputer',
+    'teknisi.it@umbcare.local',
+    crypt('UMBCare2027!', gen_salt('bf', 12)),
+    'TEKNISI',
+    (SELECT id FROM divisions WHERE name = 'IT & Lab Komputer'),
+    'NIP-IT-01'
+  ),
+  (
+    'Teknisi Jaringan & Wi-Fi',
+    'teknisi.jaringan@umbcare.local',
+    crypt('UMBCare2027!', gen_salt('bf', 12)),
+    'TEKNISI',
+    (SELECT id FROM divisions WHERE name = 'Jaringan & Wi-Fi'),
+    'NIP-JAR-01'
+  ),
+  (
+    'Teknisi Sarana & Prasarana',
+    'teknisi.sarpras@umbcare.local',
+    crypt('UMBCare2027!', gen_salt('bf', 12)),
+    'TEKNISI',
+    (SELECT id FROM divisions WHERE name = 'Sarana & Prasarana'),
+    'NIP-SRP-01'
+  ),
+  (
+    'Petugas Kebersihan & Sanitasi',
+    'teknisi.kebersihan@umbcare.local',
+    crypt('UMBCare2027!', gen_salt('bf', 12)),
+    'TEKNISI',
+    (SELECT id FROM divisions WHERE name = 'Kebersihan & Sanitasi'),
+    'NIP-KBS-01'
+  ),
+  (
+    'Pelapor Demo',
+    'mahasiswa@umbcare.local',
+    crypt('UMBCare2027!', gen_salt('bf', 12)),
+    'PELAPOR',
+    NULL,
+    '2027010001'
+  )
+ON CONFLICT (email) DO NOTHING;
+
+
 
 INSERT INTO tickets (
   ticket_code, reporter_name, reporter_contact,
@@ -128,33 +188,33 @@ SELECT
   l.note,
   l.created_at::timestamptz
 FROM (VALUES
-  ('UMBC-2026-0001', 'Rani Puspita', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-04 08:14:00+07'),
-  ('UMBC-2026-0001', 'Teknisi IT & Lab Komputer', 'MENUNGGU', 'DIPROSES', 'Menerima tiket dan mengecek unit PC 14.', '2026-11-04 08:35:00+07'),
-  ('UMBC-2026-0001', 'Teknisi IT & Lab Komputer', 'DIPROSES', 'SELESAI', 'RAM dibersihkan, PC menyala normal.', '2026-11-04 10:40:00+07'),
+  ('UMBC-2026-0001', 'Rani Puspita', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-04 08:14:00+07'),
+  ('UMBC-2026-0001', 'Teknisi IT & Lab Komputer', 'teknisi.it@umbcare.local', 'MENUNGGU', 'DIPROSES', 'Menerima tiket dan mengecek unit PC 14.', '2026-11-04 08:35:00+07'),
+  ('UMBC-2026-0001', 'Teknisi IT & Lab Komputer', 'teknisi.it@umbcare.local', 'DIPROSES', 'SELESAI', 'RAM dibersihkan, PC menyala normal.', '2026-11-04 10:40:00+07'),
 
-  ('UMBC-2026-0002', 'Dosen Pengampu', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-18 13:05:00+07'),
-  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'MENUNGGU', 'DIPROSES', 'Mengecek sinyal dan log access point lantai 2.', '2026-11-18 15:20:00+07'),
-  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'DIPROSES', 'MENUNGGU_SPAREPART', 'Menunggu unit access point pengganti.', '2026-11-18 16:10:00+07'),
-  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'MENUNGGU_SPAREPART', 'SELESAI', 'Access point diganti, sinyal stabil di Ruang 201.', '2026-11-19 09:30:00+07'),
+  ('UMBC-2026-0002', 'Dosen Pengampu', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-18 13:05:00+07'),
+  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'teknisi.jaringan@umbcare.local', 'MENUNGGU', 'DIPROSES', 'Mengecek sinyal dan log access point lantai 2.', '2026-11-18 15:20:00+07'),
+  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'teknisi.jaringan@umbcare.local', 'DIPROSES', 'MENUNGGU_SPAREPART', 'Menunggu unit access point pengganti.', '2026-11-18 16:10:00+07'),
+  ('UMBC-2026-0002', 'Teknisi Jaringan & Wi-Fi', 'teknisi.jaringan@umbcare.local', 'MENUNGGU_SPAREPART', 'SELESAI', 'Access point diganti, sinyal stabil di Ruang 201.', '2026-11-19 09:30:00+07'),
 
-  ('UMBC-2026-0003', 'Bima Prakoso', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-25 07:10:00+07'),
-  ('UMBC-2026-0003', 'Teknisi Sarana & Prasarana', 'MENUNGGU', 'DIPROSES', 'Stopkontak diisolasi sementara.', '2026-11-25 07:25:00+07'),
-  ('UMBC-2026-0003', 'Teknisi Sarana & Prasarana', 'DIPROSES', 'SELESAI', 'Stopkontak diganti, jalur kabel aman.', '2026-11-25 08:05:00+07'),
+  ('UMBC-2026-0003', 'Bima Prakoso', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-11-25 07:10:00+07'),
+  ('UMBC-2026-0003', 'Teknisi Sarana & Prasarana', 'teknisi.sarpras@umbcare.local', 'MENUNGGU', 'DIPROSES', 'Stopkontak diisolasi sementara.', '2026-11-25 07:25:00+07'),
+  ('UMBC-2026-0003', 'Teknisi Sarana & Prasarana', 'teknisi.sarpras@umbcare.local', 'DIPROSES', 'SELESAI', 'Stopkontak diganti, jalur kabel aman.', '2026-11-25 08:05:00+07'),
 
-  ('UMBC-2026-0004', 'Bima Prakoso', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-12-02 09:20:00+07'),
-  ('UMBC-2026-0004', 'Teknisi Sarana & Prasarana', 'MENUNGGU', 'DIPROSES', 'Pengecekan tekanan freon dijadwalkan minggu ini.', '2026-12-02 10:05:00+07'),
+  ('UMBC-2026-0004', 'Bima Prakoso', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-12-02 09:20:00+07'),
+  ('UMBC-2026-0004', 'Teknisi Sarana & Prasarana', 'teknisi.sarpras@umbcare.local', 'MENUNGGU', 'DIPROSES', 'Pengecekan tekanan freon dijadwalkan minggu ini.', '2026-12-02 10:05:00+07'),
 
-  ('UMBC-2026-0005', 'Sari Wulandari', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-12-09 11:15:00+07'),
-  ('UMBC-2026-0005', 'Teknisi Sarana & Prasarana', 'MENUNGGU', 'DIPROSES', 'Panel LCD proyektor perlu diganti.', '2026-12-09 13:30:00+07'),
-  ('UMBC-2026-0005', 'Teknisi Sarana & Prasarana', 'DIPROSES', 'MENUNGGU_SPAREPART', 'Menunggu unit proyektor pengganti dari gudang.', '2026-12-10 08:40:00+07'),
+  ('UMBC-2026-0005', 'Sari Wulandari', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-12-09 11:15:00+07'),
+  ('UMBC-2026-0005', 'Teknisi Sarana & Prasarana', 'teknisi.sarpras@umbcare.local', 'MENUNGGU', 'DIPROSES', 'Panel LCD proyektor perlu diganti.', '2026-12-09 13:30:00+07'),
+  ('UMBC-2026-0005', 'Teknisi Sarana & Prasarana', 'teknisi.sarpras@umbcare.local', 'DIPROSES', 'MENUNGGU_SPAREPART', 'Menunggu unit proyektor pengganti dari gudang.', '2026-12-10 08:40:00+07'),
 
-  ('UMBC-2026-0006', 'Dewi Lestari', NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-12-15 08:30:00+07'),
-  ('UMBC-2026-0006', 'Admin UMB-Care', 'MENUNGGU', 'DITOLAK', 'Duplikat laporan lampu R-102 yang sudah masuk. Pantau tiket utama.', '2026-12-15 09:10:00+07'),
+  ('UMBC-2026-0006', 'Dewi Lestari', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat form laporan.', '2026-12-15 08:30:00+07'),
+  ('UMBC-2026-0006', 'Admin UMB-Care', 'admin@umbcare.local', 'MENUNGGU', 'DITOLAK', 'Duplikat laporan lampu R-102 yang sudah masuk. Pantau tiket utama.', '2026-12-15 09:10:00+07'),
 
-  ('UMBC-2027-0001', 'Fajar Nugroho', NULL, 'MENUNGGU', 'Tiket dibuat lewat mode lapor cepat.', '2027-01-01 07:45:00+07')
-) AS l(ticket_code, actor_name, previous_status, new_status, note, created_at)
+  ('UMBC-2027-0001', 'Fajar Nugroho', NULL, NULL, 'MENUNGGU', 'Tiket dibuat lewat mode lapor cepat.', '2027-01-01 07:45:00+07')
+) AS l(ticket_code, actor_name, actor_email, previous_status, new_status, note, created_at)
 JOIN tickets t ON t.ticket_code = l.ticket_code
-LEFT JOIN users u ON u.full_name = l.actor_name
+LEFT JOIN users u ON u.email = l.actor_email
 WHERE TRUE
 AND NOT EXISTS (
   SELECT 1
