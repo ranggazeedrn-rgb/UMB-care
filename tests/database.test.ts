@@ -7,6 +7,7 @@ import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { asc, eq } from "drizzle-orm";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
 import * as schema from "@/db/schema";
+import { insertTicketWithGeneratedCode } from "@/db/tickets";
 
 const root = process.cwd();
 const readSql = (relativePath: string) => readFile(path.join(root, relativePath), "utf8");
@@ -95,7 +96,7 @@ describe("seed.sql", () => {
     assert.equal(labRooms.length, 2);
   });
 
-  it("membuat akun development dengan password ter-hash bcrypt", async () => {
+  it("membuat akun demo dengan password ter-hash bcrypt", async () => {
     const users = await db.select().from(schema.users);
     assert.equal(users.length, 6);
     assert.equal(users.filter((user) => user.role === "TEKNISI").length, 4);
@@ -158,5 +159,63 @@ describe("seed-demo.sql lewat Drizzle", () => {
     for (const log of logs) {
       assert.ok(log.ticket.ticketCode.startsWith("UMBC-"));
     }
+  });
+});
+
+describe("fondasi Phase 1: migrasi ulang dan alokasi kode tiket", () => {
+  it("migrasi aman dijalankan ulang tanpa mengubah data", async () => {
+    await client.exec(await readSql("db/migrations/0001_init.sql"));
+    const divisions = await db.select().from(schema.divisions);
+    assert.equal(divisions.length, 4);
+  });
+
+  it("mengalokasikan kode berikutnya dari data yang sudah ada", async () => {
+    const category = (await db.select().from(schema.categories)).find(
+      (row) => row.name === "Hardware PC / Monitor",
+    );
+    const room = (await db.select().from(schema.rooms)).find(
+      (row) => row.code === "LAB-KOM-1",
+    );
+    assert.ok(category && room);
+
+    // Seed demo sudah memakai UMBC-2027-0001, jadi tiket baru mulai 0002.
+    const first = await insertTicketWithGeneratedCode(
+      db,
+      {
+        reporterName: "Pelapor Uji",
+        categoryId: category.id,
+        divisionId: category.divisionId,
+        roomId: room.id,
+        title: "Uji alokasi kode",
+        description: "Tiket uji alokasi kode otomatis.",
+      },
+      {
+        year: 2027,
+        initialLog: { actorName: "Pelapor Uji", note: "Tiket dibuat." },
+      },
+    );
+    assert.equal(first.ticketCode, "UMBC-2027-0002");
+    assert.equal(first.status, "MENUNGGU");
+
+    const second = await insertTicketWithGeneratedCode(
+      db,
+      {
+        reporterName: "Pelapor Uji",
+        categoryId: category.id,
+        divisionId: category.divisionId,
+        roomId: room.id,
+        title: "Uji alokasi kode kedua",
+        description: "Tiket uji alokasi kode otomatis kedua.",
+      },
+      { year: 2027 },
+    );
+    assert.equal(second.ticketCode, "UMBC-2027-0003");
+
+    const logs = await db
+      .select()
+      .from(schema.ticketLogs)
+      .where(eq(schema.ticketLogs.ticketId, first.id));
+    assert.equal(logs.length, 1);
+    assert.equal(logs[0]?.newStatus, "MENUNGGU");
   });
 });

@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  currentTicketYear,
   formatTicketCode,
+  isTicketCodeUniqueViolation,
   isValidTicketCode,
+  nextTicketCode,
   normalizeTicketCode,
   parseTicketCode,
+  withTicketCodeRetry,
 } from "@/lib/ticket-code";
 
 describe("formatTicketCode", () => {
@@ -66,5 +70,82 @@ describe("normalizeTicketCode dan isValidTicketCode", () => {
     assert.equal(isValidTicketCode("umbc-2027-12"), true);
     assert.equal(isValidTicketCode("UMBC-2027-0000"), false);
     assert.equal(isValidTicketCode("halo"), false);
+  });
+});
+
+describe("nextTicketCode dan currentTicketYear", () => {
+  it("mulai dari 0001 bila belum ada tiket pada tahun itu", () => {
+    assert.equal(nextTicketCode(2027, null), "UMBC-2027-0001");
+    assert.equal(nextTicketCode(2027, 0), "UMBC-2027-0001");
+  });
+
+  it("melanjutkan dari nomor terbesar yang sudah ada", () => {
+    assert.equal(nextTicketCode(2027, 1), "UMBC-2027-0002");
+    assert.equal(nextTicketCode(2027, 9998), "UMBC-2027-9999");
+  });
+
+  it("menolak bila kuota tahunan habis", () => {
+    assert.throws(() => nextTicketCode(2027, 9999), RangeError);
+  });
+
+  it("memakai tahun Asia/Jakarta, bukan UTC", () => {
+    // 2026-12-31 17:30 UTC sudah 2027-01-01 00:30 di Jakarta.
+    assert.equal(currentTicketYear(new Date("2026-12-31T17:30:00Z")), 2027);
+    assert.equal(currentTicketYear(new Date("2026-12-31T16:30:00Z")), 2026);
+  });
+});
+
+describe("withTicketCodeRetry", () => {
+  const uniqueViolation = () =>
+    Object.assign(new Error("duplicate key"), {
+      cause: {
+        code: "23505",
+        constraint: "tickets_ticket_code_key",
+        message: 'duplicate key value violates unique constraint "tickets_ticket_code_key"',
+      },
+    });
+
+  it("mengulang hanya saat kalah balapan ticket_code", async () => {
+    let attempts = 0;
+    const result = await withTicketCodeRetry(async () => {
+      attempts += 1;
+      if (attempts < 3) throw uniqueViolation();
+      return "UMBC-2027-0003";
+    });
+    assert.equal(result, "UMBC-2027-0003");
+    assert.equal(attempts, 3);
+  });
+
+  it("tidak mengulang error lain", async () => {
+    let attempts = 0;
+    await assert.rejects(
+      withTicketCodeRetry(async () => {
+        attempts += 1;
+        throw new Error("koneksi putus");
+      }),
+      /koneksi putus/,
+    );
+    assert.equal(attempts, 1);
+  });
+
+  it("menyerah setelah maxAttempts", async () => {
+    let attempts = 0;
+    await assert.rejects(
+      withTicketCodeRetry(async () => {
+        attempts += 1;
+        throw uniqueViolation();
+      }, 2),
+    );
+    assert.equal(attempts, 2);
+  });
+
+  it("membedakan unique violation ticket_code dari kolom lain", () => {
+    assert.equal(isTicketCodeUniqueViolation(uniqueViolation()), true);
+    assert.equal(
+      isTicketCodeUniqueViolation({ code: "23505", constraint: "users_email_key" }),
+      false,
+    );
+    assert.equal(isTicketCodeUniqueViolation(new Error("biasa")), false);
+    assert.equal(isTicketCodeUniqueViolation(null), false);
   });
 });
