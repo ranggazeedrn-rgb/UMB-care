@@ -1,0 +1,512 @@
+import { asc, eq, sql } from "drizzle-orm";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import {
+  normalizeReportInput,
+  validateReportInput,
+  hasReportErrors,
+  type ReportErrors,
+  type ReportInput,
+  type ReportPrefill,
+} from "@/lib/report";
+import { parseTicketCode } from "@/lib/ticket-code";
+import type { TicketPriority, TicketStatus } from "@/types/domain";
+import type * as schema from "./schema";
+import {
+  assets,
+  buildings,
+  categories,
+  divisions,
+  rooms,
+  ticketLogs,
+  tickets,
+} from "./schema";
+import { insertTicketWithGeneratedCode } from "./tickets";
+
+export type AnyDb = PgDatabase<PgQueryResultHKT, typeof schema>;
+
+export class ReportValidationError extends Error {
+  readonly errors: ReportErrors;
+
+  constructor(errors: ReportErrors) {
+    super("Data laporan belum valid.");
+    this.name = "ReportValidationError";
+    this.errors = errors;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Master data untuk form /lapor                                       */
+/* ------------------------------------------------------------------ */
+
+export interface ReportFormData {
+  buildings: { id: string; code: string; name: string }[];
+  rooms: {
+    id: string;
+    buildingId: string;
+    code: string;
+    name: string;
+    qrCodeSlug: string;
+  }[];
+  assets: {
+    id: string;
+    roomId: string;
+    assetCode: string;
+    name: string;
+    qrCodeSlug: string;
+    status: string;
+  }[];
+  categories: {
+    id: string;
+    name: string;
+    divisionId: string;
+    divisionName: string;
+    defaultPriority: TicketPriority;
+  }[];
+}
+
+export async function getReportFormData(db: AnyDb): Promise<ReportFormData> {
+  const [buildingRows, roomRows, assetRows, categoryRows] = await Promise.all([
+    db
+      .select({ id: buildings.id, code: buildings.code, name: buildings.name })
+      .from(buildings)
+      .orderBy(asc(buildings.code)),
+    db
+      .select({
+        id: rooms.id,
+        buildingId: rooms.buildingId,
+        code: rooms.code,
+        name: rooms.name,
+        qrCodeSlug: rooms.qrCodeSlug,
+      })
+      .from(rooms)
+      .orderBy(asc(rooms.code)),
+    db
+      .select({
+        id: assets.id,
+        roomId: assets.roomId,
+        assetCode: assets.assetCode,
+        name: assets.name,
+        qrCodeSlug: assets.qrCodeSlug,
+        status: assets.status,
+      })
+      .from(assets)
+      .orderBy(asc(assets.assetCode)),
+    db
+      .select({
+        id: categories.id,
+        name: categories.name,
+        divisionId: categories.divisionId,
+        divisionName: divisions.name,
+        defaultPriority: categories.defaultPriority,
+      })
+      .from(categories)
+      .innerJoin(divisions, eq(categories.divisionId, divisions.id))
+      .orderBy(asc(divisions.name), asc(categories.name)),
+  ]);
+
+  return {
+    buildings: buildingRows,
+    rooms: roomRows,
+    // Aset nonaktif tidak ditawarkan untuk dilaporkan.
+    assets: assetRows.filter((asset) => asset.status !== "NONAKTIF"),
+    categories: categoryRows,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Resolusi prefill QR                                                 */
+/* ------------------------------------------------------------------ */
+
+export interface ResolvedPrefill {
+  buildingId: string | null;
+  roomId: string | null;
+  assetId: string | null;
+  /** Pemberitahuan untuk pelapor bila kode QR tidak dikenali/bertentangan. */
+  notice: string | null;
+}
+
+/**
+ * Mencocokkan parameter QR ke master data. Nilai parameter boleh slug QR
+ * (LAB1-PC14, LAB1) atau kode (LAB1-PC-14, LAB-KOM-1), tidak peka huruf.
+ * Aset menang atas ruangan bila keduanya ada dan tidak cocok, karena
+ * stiker aset lebih spesifik daripada stiker ruangan.
+ */
+export function resolvePrefill(
+  data: ReportFormData,
+  prefill: ReportPrefill,
+): ResolvedPrefill {
+  const notices: string[] = [];
+  let asset: ReportFormData["assets"][number] | undefined;
+  let room: ReportFormData["rooms"][number] | undefined;
+
+  if (prefill.asset) {
+    asset = data.assets.find(
+      (row) =>
+        row.qrCodeSlug.toUpperCase() === prefill.asset ||
+        row.assetCode.toUpperCase() === prefill.asset,
+    );
+    if (!asset) {
+      notices.push(
+        `Kode aset ${prefill.asset} dari QR tidak dikenali. Pilih lokasi secara manual di bawah.`,
+      );
+    }
+  }
+
+  if (prefill.room) {
+    room = data.rooms.find(
+      (row) =>
+        row.qrCodeSlug.toUpperCase() === prefill.room ||
+        row.code.toUpperCase() === prefill.room,
+    );
+    if (!room) {
+      notices.push(
+        `Kode ruangan ${prefill.room} dari QR tidak dikenali. Pilih lokasi secara manual di bawah.`,
+      );
+    }
+  }
+
+  if (asset) {
+    const assetRoom = data.rooms.find((row) => row.id === asset!.roomId);
+    if (room && assetRoom && room.id !== assetRoom.id) {
+      notices.push(
+        "Parameter ruangan dan aset pada tautan QR tidak cocok. Lokasi mengikuti aset yang dipindai.",
+      );
+    }
+    room = assetRoom;
+  }
+
+  return {
+    buildingId: room?.buildingId ?? null,
+    roomId: room?.id ?? null,
+    assetId: asset?.id ?? null,
+    notice: notices.length > 0 ? notices.join(" ") : null,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Pembuatan tiket                                                     */
+/* ------------------------------------------------------------------ */
+
+export interface CreatedReport {
+  ticketCode: string;
+  divisionName: string;
+  priority: TicketPriority;
+  status: TicketStatus;
+}
+
+/**
+ * Membuat tiket dari input form yang sudah divalidasi bentuknya.
+ * Invarian ditegakkan di server dari master data, bukan dari klien:
+ * divisi dan prioritas diturunkan dari kategori, ruangan harus milik
+ * gedung terpilih, aset harus milik ruangan terpilih dan tidak nonaktif.
+ * Kategori tidak punya kolom aktif di skema PRD, jadi kategori yang ada
+ * di master data dianggap aktif.
+ */
+export async function createReport(
+  db: AnyDb,
+  rawInput: ReportInput,
+  photoUrl: string | null,
+): Promise<CreatedReport> {
+  const input = normalizeReportInput(rawInput);
+  const errors = validateReportInput(input);
+  if (hasReportErrors(errors)) throw new ReportValidationError(errors);
+
+  const [categoryRows, roomRows] = await Promise.all([
+    db
+      .select({
+        id: categories.id,
+        divisionId: categories.divisionId,
+        divisionName: divisions.name,
+        defaultPriority: categories.defaultPriority,
+      })
+      .from(categories)
+      .innerJoin(divisions, eq(categories.divisionId, divisions.id))
+      .where(eq(categories.id, input.categoryId))
+      .limit(1),
+    db
+      .select({ id: rooms.id, buildingId: rooms.buildingId })
+      .from(rooms)
+      .where(eq(rooms.id, input.roomId))
+      .limit(1),
+  ]);
+
+  const category = categoryRows[0];
+  if (!category) {
+    throw new ReportValidationError({
+      categoryId: "Kategori yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih lagi.",
+    });
+  }
+
+  const room = roomRows[0];
+  if (!room) {
+    throw new ReportValidationError({
+      roomId: "Ruangan yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih lagi.",
+    });
+  }
+  if (room.buildingId !== input.buildingId) {
+    throw new ReportValidationError({
+      roomId: "Ruangan tersebut tidak berada di gedung yang dipilih. Pilih ulang lokasi laporan.",
+    });
+  }
+
+  if (input.assetId) {
+    const assetRows = await db
+      .select({ id: assets.id, roomId: assets.roomId, status: assets.status })
+      .from(assets)
+      .where(eq(assets.id, input.assetId))
+      .limit(1);
+    const asset = assetRows[0];
+    if (!asset) {
+      throw new ReportValidationError({
+        assetId: "Aset yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih lagi.",
+      });
+    }
+    if (asset.roomId !== input.roomId) {
+      throw new ReportValidationError({
+        assetId: "Aset tersebut tidak berada di ruangan yang dipilih. Pilih ulang aset atau kosongkan.",
+      });
+    }
+    if (asset.status === "NONAKTIF") {
+      throw new ReportValidationError({
+        assetId: "Aset tersebut sudah nonaktif dan tidak bisa dilaporkan.",
+      });
+    }
+  }
+
+  const ticket = await insertTicketWithGeneratedCode(
+    db,
+    {
+      reporterId: null,
+      reporterName: input.reporterName,
+      reporterContact: input.reporterContact,
+      categoryId: category.id,
+      // Auto-routing: divisi dari kategori, bukan dari kiriman klien.
+      divisionId: category.divisionId,
+      roomId: input.roomId,
+      assetId: input.assetId,
+      title: input.title,
+      description: input.description,
+      photoUrl,
+      priority: category.defaultPriority,
+      status: "MENUNGGU",
+    },
+    {
+      initialLog: {
+        // Nama aktor generik agar nama pelapor tidak bocor ke timeline publik.
+        actorName: "Pelapor",
+        note: "Laporan dibuat dan masuk antrean divisi.",
+      },
+    },
+  );
+
+  return {
+    ticketCode: ticket.ticketCode,
+    divisionName: category.divisionName,
+    priority: ticket.priority,
+    status: ticket.status,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Cek tiket publik                                                    */
+/* ------------------------------------------------------------------ */
+
+export interface PublicTicketLog {
+  actorName: string;
+  previousStatus: TicketStatus | null;
+  newStatus: TicketStatus;
+  note: string | null;
+  createdAt: string;
+}
+
+/**
+ * Bentuk tiket yang aman ditampilkan tanpa login. Nama dan kontak
+ * pelapor sengaja tidak ikut: kode tiket adalah satu-satunya kunci,
+ * jadi siapa pun yang memegang kode tidak boleh mendapat data pribadi.
+ */
+export interface PublicTicket {
+  ticketCode: string;
+  title: string;
+  description: string;
+  status: TicketStatus;
+  priority: TicketPriority;
+  categoryName: string;
+  divisionName: string;
+  buildingName: string;
+  roomName: string;
+  roomCode: string;
+  assetCode: string | null;
+  assetName: string | null;
+  photoUrl: string | null;
+  resolutionNote: string | null;
+  resolutionPhotoUrl: string | null;
+  rating: number | null;
+  feedback: string | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+  logs: PublicTicketLog[];
+}
+
+export async function getPublicTicket(
+  db: AnyDb,
+  rawCode: string,
+): Promise<PublicTicket | null> {
+  const parsed = parseTicketCode(rawCode);
+  if (!parsed) return null;
+
+  const rows = await db
+    .select({
+      id: tickets.id,
+      ticketCode: tickets.ticketCode,
+      title: tickets.title,
+      description: tickets.description,
+      status: tickets.status,
+      priority: tickets.priority,
+      categoryName: categories.name,
+      divisionName: divisions.name,
+      buildingName: buildings.name,
+      roomName: rooms.name,
+      roomCode: rooms.code,
+      assetCode: assets.assetCode,
+      assetName: assets.name,
+      photoUrl: tickets.photoUrl,
+      resolutionNote: tickets.resolutionNote,
+      resolutionPhotoUrl: tickets.resolutionPhotoUrl,
+      rating: tickets.rating,
+      feedback: tickets.feedback,
+      createdAt: tickets.createdAt,
+      updatedAt: tickets.updatedAt,
+      resolvedAt: tickets.resolvedAt,
+    })
+    .from(tickets)
+    .innerJoin(categories, eq(tickets.categoryId, categories.id))
+    .innerJoin(divisions, eq(tickets.divisionId, divisions.id))
+    .innerJoin(rooms, eq(tickets.roomId, rooms.id))
+    .innerJoin(buildings, eq(rooms.buildingId, buildings.id))
+    .leftJoin(assets, eq(tickets.assetId, assets.id))
+    .where(eq(tickets.ticketCode, parsed.code))
+    .limit(1);
+
+  const ticket = rows[0];
+  if (!ticket) return null;
+
+  const logRows = await db
+    .select({
+      actorName: ticketLogs.actorName,
+      previousStatus: ticketLogs.previousStatus,
+      newStatus: ticketLogs.newStatus,
+      note: ticketLogs.note,
+      createdAt: ticketLogs.createdAt,
+    })
+    .from(ticketLogs)
+    .where(eq(ticketLogs.ticketId, ticket.id))
+    .orderBy(asc(ticketLogs.createdAt), asc(ticketLogs.id));
+
+  const { id: _ticketId, ...publicFields } = ticket;
+  void _ticketId;
+  return {
+    ...publicFields,
+    createdAt: ticket.createdAt.toISOString(),
+    updatedAt: ticket.updatedAt.toISOString(),
+    resolvedAt: ticket.resolvedAt?.toISOString() ?? null,
+    logs: logRows.map((log) => ({
+      ...log,
+      createdAt: log.createdAt.toISOString(),
+    })),
+  };
+}
+
+export { canSubmitFeedback } from "@/lib/ticket-view";
+
+export type FeedbackResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid-code" | "not-found" | "not-resolved" | "already-rated" | "invalid-rating" };
+
+export async function submitTicketFeedback(
+  db: AnyDb,
+  rawCode: string,
+  rating: number,
+  feedback: string | null,
+): Promise<FeedbackResult> {
+  const parsed = parseTicketCode(rawCode);
+  if (!parsed) return { ok: false, reason: "invalid-code" };
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return { ok: false, reason: "invalid-rating" };
+  }
+
+  const trimmedFeedback = feedback?.trim() ? feedback.trim().slice(0, 1000) : null;
+
+  // Update bersyarat satu pernyataan: hanya tiket SELESAI yang belum
+  // dinilai yang berubah, jadi dua kiriman bersamaan tidak saling timpa.
+  const updated = await db
+    .update(tickets)
+    .set({ rating, feedback: trimmedFeedback })
+    .where(
+      sql`${tickets.ticketCode} = ${parsed.code} AND ${tickets.status} = 'SELESAI' AND ${tickets.rating} IS NULL`,
+    )
+    .returning({ id: tickets.id });
+
+  if (updated.length > 0) return { ok: true };
+
+  const rows = await db
+    .select({ status: tickets.status, rating: tickets.rating })
+    .from(tickets)
+    .where(eq(tickets.ticketCode, parsed.code))
+    .limit(1);
+  const existing = rows[0];
+  if (!existing) return { ok: false, reason: "not-found" };
+  if (existing.status !== "SELESAI") return { ok: false, reason: "not-resolved" };
+  return { ok: false, reason: "already-rated" };
+}
+
+/* ------------------------------------------------------------------ */
+/* Master data untuk label QR                                          */
+/* ------------------------------------------------------------------ */
+
+export interface QrMasterData {
+  rooms: {
+    id: string;
+    code: string;
+    name: string;
+    qrCodeSlug: string;
+    buildingName: string;
+  }[];
+  assets: {
+    id: string;
+    assetCode: string;
+    name: string;
+    qrCodeSlug: string;
+    roomName: string;
+    roomCode: string;
+  }[];
+}
+
+export async function getQrMasterData(db: AnyDb): Promise<QrMasterData> {
+  const [roomRows, assetRows] = await Promise.all([
+    db
+      .select({
+        id: rooms.id,
+        code: rooms.code,
+        name: rooms.name,
+        qrCodeSlug: rooms.qrCodeSlug,
+        buildingName: buildings.name,
+      })
+      .from(rooms)
+      .innerJoin(buildings, eq(rooms.buildingId, buildings.id))
+      .orderBy(asc(buildings.code), asc(rooms.code)),
+    db
+      .select({
+        id: assets.id,
+        assetCode: assets.assetCode,
+        name: assets.name,
+        qrCodeSlug: assets.qrCodeSlug,
+        roomName: rooms.name,
+        roomCode: rooms.code,
+      })
+      .from(assets)
+      .innerJoin(rooms, eq(assets.roomId, rooms.id))
+      .orderBy(asc(assets.assetCode)),
+  ]);
+  return { rooms: roomRows, assets: assetRows };
+}
