@@ -1,0 +1,105 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CheckTicketForm } from "@/components/check-ticket-form";
+import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { TicketDetail } from "@/components/ticket-detail";
+import { DatabaseUnavailable } from "@/components/unavailable";
+import { getDb } from "@/db";
+import { getPublicTicket, type PublicTicket } from "@/db/reports";
+import { parseTicketCode } from "@/lib/ticket-code";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ kode: string }>;
+}): Promise<Metadata> {
+  const { kode } = await params;
+  const parsed = parseTicketCode(decodeURIComponent(kode));
+  return {
+    title: parsed ? `Tiket ${parsed.code}` : "Cek tiket",
+    description:
+      "Periksa status dan riwayat perbaikan tiket fasilitas kampus Universitas Mayasari Bakti.",
+  };
+}
+
+function NotFound({ code }: { code: string }) {
+  const parsed = parseTicketCode(code);
+  return (
+    <div className="rounded-lg border border-border bg-card p-6 text-card-foreground sm:p-8">
+      <h1 className="font-display text-3xl font-bold leading-tight">
+        {parsed ? "Tiket tidak ditemukan" : "Format kode tiket belum tepat"}
+      </h1>
+      <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">
+        {parsed ? (
+          <>
+            Tidak ada tiket dengan kode{" "}
+            <span className="ticket-code font-bold text-foreground">{parsed.code}</span>.
+            Periksa lagi kode yang kamu terima setelah melapor, termasuk tahun dan
+            nomor urutnya.
+          </>
+        ) : (
+          "Kode tiket berformat UMBC-2027-0012. Periksa lagi kode yang kamu terima setelah melapor."
+        )}
+      </p>
+      <div className="mt-8 max-w-xl">
+        <CheckTicketForm idPrefix="cek-ulang" />
+      </div>
+      <p className="mt-6 text-sm text-muted-foreground">
+        Belum punya kode tiket?{" "}
+        <Link href="/lapor" className="font-bold text-foreground underline underline-offset-4">
+          Buat laporan baru
+        </Link>
+        .
+      </p>
+    </div>
+  );
+}
+
+export default async function TicketPage({
+  params,
+}: {
+  params: Promise<{ kode: string }>;
+}) {
+  const { kode } = await params;
+  const rawCode = decodeURIComponent(kode);
+  const parsed = parseTicketCode(rawCode);
+
+  let ticket: PublicTicket | null = null;
+  let databaseReady = false;
+  if (parsed && process.env.DATABASE_URL) {
+    try {
+      ticket = await getPublicTicket(getDb(), parsed.code);
+      databaseReady = true;
+    } catch {
+      databaseReady = false;
+    }
+  }
+
+  return (
+    <>
+      <SiteHeader />
+      <main className="flex-1">
+        <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+          <p className="ticket-code mb-6 text-sm font-bold text-muted-foreground">
+            Cek tiket · Universitas Mayasari Bakti
+          </p>
+          {!parsed ? (
+            <NotFound code={rawCode} />
+          ) : !databaseReady ? (
+            <DatabaseUnavailable
+              title="Status tiket belum bisa dimuat"
+              body="Database UMB-Care belum terhubung di server ini, jadi status tiket belum bisa diperiksa. Kode tiketmu tetap berlaku. Coba lagi nanti, atau hubungi admin kampus."
+            />
+          ) : ticket ? (
+            <TicketDetail ticket={ticket} />
+          ) : (
+            <NotFound code={rawCode} />
+          )}
+        </div>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
