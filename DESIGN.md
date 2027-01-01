@@ -8,12 +8,12 @@ Referensi utama branch ini adalah **Gambar 1**: layout agensi digital gelap (*da
 
 - Kanvas gelap dalam, hampir hitam, dengan *ambient radial glow* berwarna lembut di belakang bagian atas hero yang memudar halus ke latar.
 - Tipografi monumental yang tajam: judul besar rapat, kontras teks putih tegas melawan abu-abu redup pada kata pelengkap (*two-tone headline*).
-- Kartu kaca tipis bersudut tegas dengan border rambut 1px (gaya kartu `>95%` di kanan Gambar 1).
+- Kartu kaca tipis membulat tegas (radius 16px) dengan border rambut 1px (gaya kartu `>95%` di kanan Gambar 1).
 - Micro-label dalam kurung siku `[ ... ]` dan eyebrow huruf kapital kecil ber-tracking, memakai font mono.
 - Grid garis tipis sebagai struktur section, label kurung siku di sisi kiri seperti `[ WHO WE ARE ]`.
-- Tombol tajam: satu tombol putih solid, sisanya outline tipis dengan ikon panah `→`.
+- Tombol membulat 12px: satu tombol putih solid, sisanya outline tipis dengan ikon panah `→`.
 
-Adaptasi untuk UMB-Care (Universitas Mayasari Bakti): glow biru pada Gambar 1 diganti **hijau emerald UMB**, konten dan struktur mengikuti kebutuhan helpdesk fasilitas kampus. **Tanpa elemen 3D melayang** (keycap, kubus, ikon kaca dekoratif) dan **tanpa kolase foto** — keduanya sengaja tidak dibawa dari referensi.
+Adaptasi untuk UMB-Care (Universitas Mayasari Bakti): glow biru pada Gambar 1 diganti **hijau emerald UMB**, konten dan struktur mengikuti kebutuhan helpdesk fasilitas kampus. **Tanpa elemen 3D melayang** (keycap, kubus, ikon kaca dekoratif) dan **tanpa kolase foto** — keduanya sengaja tidak dibawa dari referensi. Foto yang dipakai adalah aset resmi UMB-Care: latar hero, satu thumbnail *dark moody* per kartu kategori, dan ilustrasi empty state; bukan kolase.
 
 ## Tema: Dark-Only
 
@@ -51,7 +51,7 @@ Glow hanya satu sumber cahaya ambient di hero (boleh diulang sangat tipis di sec
 
 ### Tombol
 
-- **Tombol utama** (`Buat laporan`, submit form, CTA primer lain): monokrom putih `#FAFAFA` dengan teks `#09090B`, sudut tajam.
+- **Tombol utama** (`Buat laporan`, submit form, CTA primer lain): monokrom putih `#FAFAFA` dengan teks `#09090B`, radius 12px (`rounded-xl`), tinggi CTA hero 48px.
 - **Tombol sekunder** (`Cek status tiket`, CTA kecil): outline tipis ala Gambar 1 — `border border-white/20 bg-white/[0.03] text-white` — dengan ikon panah `→` bila ruangnya cukup.
 - Tidak ada tombol berwarna emerald solid dan tidak ada tombol kuning solid.
 
@@ -82,7 +82,7 @@ Tidak ada font display terpisah di branch ini; hierarki dibangun dari ukuran, bo
 
 | Peran | Aturan |
 |---|---|
-| Navbar & breadcrumb | Geist 14px `font-medium`. Logo `U` monokrom dengan border/aksen emerald tipis, bukan kotak kuning solid. Menu aktif ditandai titik emerald kecil. |
+| Navbar & breadcrumb | Geist 14px `font-medium`. Logo horizontal resmi `/logo-horizontal.png` (mark `U` putih + centang emerald + teks UMB-Care) setinggi 28px, bukan kotak kuning solid dan bukan monogram teks. Menu aktif ditandai titik emerald kecil. |
 | Eyebrow & label kurung siku | Geist Mono 11px, uppercase, `tracking-[0.08em]`. Contoh: `UNIVERSITAS MAYASARI BAKTI`, `[ IT & LAB ]`, `[ JARINGAN ]`, `[ SARPRAS ]`, `[ KEBERSIHAN ]`, `[ KATEGORI ]`, `[ ALUR LAPOR ]`, `[ FAQ ]`. |
 | Hero headline (`/`) | Geist 36–56px responsif (`text-4xl md:text-6xl`), `font-semibold` (hindari ExtraBold kaku), `tracking-[-0.035em]`, `leading-[0.98–1.05]`. |
 | Section heading (two-tone) | Geist 24–32px, `font-semibold`, `tracking-[-0.025em]`. Frasa inti `#FAFAFA`, kata pelengkap `#52525B`. |
@@ -92,13 +92,22 @@ Tidak ada font display terpisah di branch ini; hierarki dibangun dari ukuran, bo
 ## Tata Letak & Komponen
 
 - Lebar konten maksimal `72rem` (1152px); padding samping 16px mobile, 24px tablet, 32px desktop. Target sentuh minimal 44px di semua kontrol.
-- **Navbar sticky**: kaca gelap tipis `bg-[#09090B]/70 backdrop-blur-md border-b border-white/[0.08]`, logo `U` monokrom beraksen emerald tipis, nav Geist 14px, indikator titik emerald kecil pada menu aktif, menu mobile berlabel "Menu" yang tetap aksesibel.
-- **Hero (`/`)**: *ambient radial glow* emerald di atas layar meniru posisi dan kelembutan glow biru Gambar 1. Eyebrow Geist Mono `UNIVERSITAS MAYASARI BAKTI` dengan dot emerald 6px. Judul Geist besar. Di bawah judul, satu baris bracket tags Geist Mono `[ IT & LAB ] [ JARINGAN ] [ SARPRAS ] [ KEBERSIHAN ]` (wrap rapi di HP) yang mengarah ke `/#kategori`. Deskripsi singkat, lalu CTA `Buat laporan` putih solid + `Cek status tiket` outline berpanah `→`.
-- **Kartu contoh tiket** (`UMBC-2027-0012`): adaptasi kartu `>95%` Gambar 1 — glass panel tipis, sudut rapi, border halus 1px, badge `Diproses` soft pill oranye ber-dot 6px, kode tiket dan `LAB1-PC-14` dalam Geist Mono `tabular-nums`, tetap berlabel contoh dan bukan data nyata.
+- **Navbar sticky**: transparan di atas foto hero (`bg-transparent backdrop-blur-md border-b border-white/[0.06]`), berubah lembut saat scroll menjadi `bg-[#09090B]/80`. Logo `/logo-horizontal.png` `h-7 w-auto object-contain`, nav Geist 14px, indikator titik emerald kecil pada menu aktif, tombol Menu `rounded-xl` berlabel "Menu" yang tetap aksesibel. Di route tanpa hero navbar tetap terbaca karena latar halaman gelap dan keadaan scroll-nya.
+- **Hero (`/`)**: foto `/hero-bg.jpg` sebagai layer absolut mulai `top: 0` di belakang navbar (`h-[560px] object-cover object-top opacity-85`), dengan overlay gradient bawah `from-transparent via-[#09090B]/40 to-[#09090B]` dan scrim kiri agar teks tetap lolos WCAG AA; glow CSS emerald hanya penguat sangat tipis di atas foto, bukan sumber cahaya kedua. Eyebrow Geist Mono `UNIVERSITAS MAYASARI BAKTI` dengan dot emerald 6px. Judul Geist besar **full putih `#FAFAFA`** dan singkat: "Fasilitas rusak, lapor di sini." Gaya *two-tone* ("kami catat sampai selesai") hidup di section kedua di bawah hero, bukan di judul hero. Bracket tags Geist Mono `[ IT & LAB ] [ JARINGAN ] [ SARPRAS ] [ KEBERSIHAN ]` mengarah ke `/#kategori`: di mobile grid 2×2 chip `rounded-lg` (tidak ada tag orphan menggantung), di `sm:` ke atas satu baris horizontal. Deskripsi maksimal dua kalimat pendek agar CTA tidak terdorong ke bawah, lalu CTA `rounded-xl h-12` berjarak `gap-2.5`: `Buat laporan` putih solid + `Cek status tiket` outline berpanah `→`, berdampingan di `sm:` ke atas.
+- **Kartu contoh tiket** (`UMBC-2027-0012`): adaptasi kartu `>95%` Gambar 1 — glass panel tipis `bg-white/[0.035] backdrop-blur-md border-white/[0.10]`, `rounded-2xl` padding 20px, pemisah `border-white/[0.08]`, badge `Diproses` soft pill oranye ber-dot 6px `rounded-full`, kode tiket dan `LAB1-PC-14` dalam Geist Mono `tabular-nums`, tetap berlabel contoh dan bukan data nyata.
 - **Section di bawah hero**: *two-tone headline*, struktur grid garis tipis `border-white/[0.08]`, label kurung siku Geist Mono di sisi kiri (`[ KATEGORI ]`, `[ ALUR LAPOR ]`, `[ FAQ ]`) seperti `[ WHO WE ARE ]` di Gambar 1. Teks isi tetap `text-zinc-400`.
-- **Route lain** (`/lapor`, `/cek-tiket/[kode]`, `/qr`): mewarisi token warna, Geist + Geist Mono, glass panel tipis, dan tombol tajam dari `app/globals.css`. Badge status selalu soft pill ber-dot. `/qr` tetap latar putih bersih `#FFFFFF` untuk cetak.
-- Radius tajam: kartu dan panel maksimal 8px, tombol dan input sekitar 4–6px, pill hanya untuk badge status. Bayangan hampir tidak dipakai; kedalaman dari glow hero, perbedaan permukaan kaca, dan garis rambut.
+- **Kartu kategori** (`/#kategori`): empat kartu `rounded-2xl overflow-hidden` kaca tipis, masing-masing dengan thumbnail foto *dark moody* `aspect-video` di bagian atas (`/categories/it-lab.jpg`, `jaringan.jpg`, `sarpras.jpg`, `kebersihan.jpg`), gradient scrim gelap dari bawah, judul divisi di atas scrim, dan zoom halus `group-hover:scale-105 duration-500`. Alt text bermakna; teks di bawah foto tetap terbaca AA.
+- **Route lain** (`/lapor`, `/cek-tiket/[kode]`, `/qr`): mewarisi token warna, Geist + Geist Mono, glass panel tipis, dan radius dari `app/globals.css`. Badge status selalu soft pill ber-dot `rounded-full`. Keadaan kosong (mis. tiket tidak ditemukan) menampilkan `/empty-state.jpg` 160px `rounded-2xl mix-blend-lighten` di atas pesannya agar menyatu dengan kanvas. `/qr` tetap QR vektor dinamis berlatar putih bersih `#FFFFFF` untuk cetak — tidak pernah diganti gambar statis.
+- **Radius konsisten** (modern membulat namun tegas ala Linear/Vercel): tombol dan input `rounded-xl` (12px), kartu kaca `rounded-2xl` (16px), tombol Menu dan wrapper logo `rounded-xl`, chip bracket tag `rounded-lg`, badge status `rounded-full`. Dilarang `rounded-none`/`rounded-sm` pada komponen interaktif maupun kartu. Bayangan hampir tidak dipakai; kedalaman dari foto/glow hero, perbedaan permukaan kaca, dan garis rambut.
 - Gerak hanya umpan balik hover/fokus dan buka/tutup menu/accordion (150–200ms). Tidak ada scroll reveal. `prefers-reduced-motion: reduce` mematikan smooth scroll dan durasi animasi.
+
+## Aset Gambar Resmi
+
+- `app/icon.png` (512×512): mark `U` putih + centang emerald di atas rounded-square gelap `#09090B`, favicon/app icon.
+- `public/logo-horizontal.png`: logo horizontal transparan untuk navbar gelap.
+- `public/hero-bg.jpg`: latar hero di belakang navbar; `public/og-banner.jpg` tepat 1200×630 untuk OpenGraph/Twitter `summary_large_image` (`metadataBase` dari `NEXT_PUBLIC_APP_URL` bila terisi).
+- `public/categories/*.jpg`: thumbnail empat kartu kategori. `public/empty-state.jpg`: ilustrasi keadaan kosong. `public/mockup-readme.jpg`: mockup di bagian atas README.
+- Semua gambar dirender dengan `next/image` (ukuran/`sizes` tepat, `priority` hanya untuk logo dan hero). Kontras teks di atas gambar dijaga scrim dan harus tetap WCAG AA.
 
 ## Aturan Anti-Slop
 
