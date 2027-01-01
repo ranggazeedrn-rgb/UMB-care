@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UMB-Care
 
-## Getting Started
+Helpdesk dan pelaporan fasilitas kampus Universitas Mayasari Bakti.
+Acuan produk ada di `PRD & Skema Database UMB-Care.md`, arah visual di
+`DESIGN.md`, dan istilah domain di `GLOSSARY.md`.
 
-First, run the development server:
+Status: fondasi Phase 1 (design token, skema database, seed, routing hash,
+helper kode tiket). Halaman landing, buat laporan, dan cek tiket dibangun
+pada tahap berikutnya.
+
+## Menjalankan lokal
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka http://localhost:3000. Build dan halaman fondasi tidak membutuhkan
+database.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Salin `.env.example` menjadi `.env.local`, lalu isi `DATABASE_URL` dengan
+connection string PostgreSQL (Neon, Supabase, atau lokal).
 
-## Learn More
+```bash
+npm run db:setup        # migrasi 0001_init.sql + seed master data
+npm run db:setup:demo   # sama, ditambah akun dan tiket demo (development saja)
+npm run db:setup:seed-only
+npm run db:studio
+```
 
-To learn more about Next.js, take a look at the following resources:
+`db/seed.sql` hanya berisi master data (divisi, kategori, gedung, ruangan,
+aset) dan aman dijalankan ulang tanpa menimpa data yang sudah ada. Akun
+demo berpassword tetap hanya ada di `db/seed-demo.sql`; jangan jalankan
+seed demo ke database produksi.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Skema SQL di `db/migrations/` adalah sumber kebenaran migrasi dan schema
+Drizzle di `db/schema/` mencerminkannya untuk query bertipe. Jurnal
+drizzle-kit belum dibuat, jadi jangan menjalankan `drizzle-kit generate`
+atau `push` sebelum baseline jurnal disiapkan.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Verifikasi
 
-## Deploy on Vercel
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run check:contrast
+npm run build
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Tes database memakai PGlite in-process, jadi tidak butuh server PostgreSQL.
