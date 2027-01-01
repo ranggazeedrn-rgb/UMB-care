@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import type { HashId, HashScope } from "@/config/navigation";
 import { hashHref, resolveHash } from "@/lib/hash-routing";
 
@@ -9,40 +9,48 @@ interface UseHashRouteResult<S extends HashScope> {
   selectHash: (hash: HashId<S>) => void;
 }
 
+// history.pushState tidak memicu hashchange, jadi selectHash menyiarkan
+// event ini agar useSyncExternalStore membaca ulang location.hash.
+const HASH_SELECT_EVENT = "umb-care:hash-select";
+
+function subscribe(onStoreChange: () => void): () => void {
+  window.addEventListener("hashchange", onStoreChange);
+  window.addEventListener("popstate", onStoreChange);
+  window.addEventListener(HASH_SELECT_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener("hashchange", onStoreChange);
+    window.removeEventListener("popstate", onStoreChange);
+    window.removeEventListener(HASH_SELECT_EVENT, onStoreChange);
+  };
+}
+
 /**
- * Menyinkronkan tab aktif dengan location.hash. Nilai awal adalah fallback
- * agar markup server dan klien sama, lalu hash URL dibaca setelah mount.
+ * Menyinkronkan tab aktif dengan location.hash. Snapshot server adalah
+ * fallback agar markup server dan klien sama, lalu hash URL dibaca setelah
+ * hidrasi lewat useSyncExternalStore.
  */
 export function useHashRoute<S extends HashScope>(
   scope: S,
   fallback: HashId<S>,
 ): UseHashRouteResult<S> {
-  const [activeHash, setActiveHash] = useState<HashId<S>>(fallback);
+  const getSnapshot = useCallback(
+    () => resolveHash(scope, window.location.hash, fallback),
+    [scope, fallback],
+  );
+  const getServerSnapshot = useCallback(() => fallback, [fallback]);
 
-  const syncFromLocation = useCallback(() => {
-    setActiveHash(resolveHash(scope, window.location.hash, fallback));
-  }, [scope, fallback]);
-
-  useEffect(() => {
-    syncFromLocation();
-    window.addEventListener("hashchange", syncFromLocation);
-    window.addEventListener("popstate", syncFromLocation);
-    return () => {
-      window.removeEventListener("hashchange", syncFromLocation);
-      window.removeEventListener("popstate", syncFromLocation);
-    };
-  }, [syncFromLocation]);
+  const activeHash = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const selectHash = useCallback(
     (hash: HashId<S>) => {
       const next = resolveHash(scope, hash, fallback);
-      setActiveHash(next);
       if (window.location.hash !== `#${next}`) {
         window.history.pushState(
           null,
           "",
-          `${hashHref(window.location.pathname, next)}${window.location.search}`,
+          `${window.location.pathname}${window.location.search}${hashHref("", next)}`,
         );
+        window.dispatchEvent(new Event(HASH_SELECT_EVENT));
       }
     },
     [scope, fallback],

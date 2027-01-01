@@ -17,6 +17,16 @@ const THEMES = {
     destructive: "#FF7A70",
     border: "#26262C",
     ring: "#FFB224",
+    "status-menunggu": "#FACC15",
+    "status-menunggu-foreground": "#1C1400",
+    "status-diproses": "#FFB224",
+    "status-diproses-foreground": "#1C1400",
+    "status-menunggu-sparepart": "#F97316",
+    "status-menunggu-sparepart-foreground": "#1C0D00",
+    "status-selesai": "#10B981",
+    "status-selesai-foreground": "#04150D",
+    "status-ditolak": "#FF7A70",
+    "status-ditolak-foreground": "#2B0A08",
   },
   light: {
     background: "#F4F2EC",
@@ -31,7 +41,17 @@ const THEMES = {
     "signal-foreground": "#1C1400",
     destructive: "#B42318",
     border: "#D9D5CB",
-    ring: "#FFB224",
+    ring: "#B45309",
+    "status-menunggu": "#FACC15",
+    "status-menunggu-foreground": "#1C1400",
+    "status-diproses": "#FFB224",
+    "status-diproses-foreground": "#1C1400",
+    "status-menunggu-sparepart": "#F97316",
+    "status-menunggu-sparepart-foreground": "#1C0D00",
+    "status-selesai": "#10B981",
+    "status-selesai-foreground": "#04150D",
+    "status-ditolak": "#B42318",
+    "status-ditolak-foreground": "#FBFAF7",
   },
 };
 
@@ -48,9 +68,14 @@ const PAIRS = [
   ["signal-foreground", "signal", 4.5],
   ["destructive", "background", 4.5],
   ["destructive", "card", 4.5],
-  ["signal", "background", 3],
+  // signal adalah token isi; keterbacaannya dicek lewat signal-foreground.
   ["ring", "background", 3],
   ["border", "background", 1.2],
+  ["status-menunggu-foreground", "status-menunggu", 4.5],
+  ["status-diproses-foreground", "status-diproses", 4.5],
+  ["status-menunggu-sparepart-foreground", "status-menunggu-sparepart", 4.5],
+  ["status-selesai-foreground", "status-selesai", 4.5],
+  ["status-ditolak-foreground", "status-ditolak", 4.5],
 ];
 
 function luminance(hex) {

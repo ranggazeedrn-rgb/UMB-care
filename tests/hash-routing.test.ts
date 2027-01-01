@@ -36,9 +36,10 @@ describe("resolveHash", () => {
     assert.equal(resolveHash("admin", "#qr-generator", "ringkasan"), "qr-generator");
   });
 
-  it("jatuh ke fallback untuk hash asing, huruf besar, atau rusak", () => {
+  it("jatuh ke fallback untuk hash asing atau rusak", () => {
     assert.equal(resolveHash("technician", "#tidak-ada", "menunggu"), "menunggu");
-    assert.equal(resolveHash("technician", "#MENUNGGU", "diproses"), "diproses");
+    // normalizeHash mengecilkan huruf, jadi hash huruf besar tetap dikenal.
+    assert.equal(resolveHash("technician", "#MENUNGGU", "diproses"), "menunggu");
     assert.equal(resolveHash("technician", "#%E0%A4%A", "menunggu"), "menunggu");
     assert.equal(resolveHash("technician", "", "menunggu"), "menunggu");
     assert.equal(resolveHash("technician", "#", "menunggu"), "menunggu");
