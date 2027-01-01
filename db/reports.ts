@@ -432,9 +432,11 @@ export interface PublicTicket {
   roomCode: string;
   assetCode: string | null;
   assetName: string | null;
-  photoUrl: string | null;
+  /** Keberadaan foto saja; URL storage tidak pernah dikirim ke klien.
+      Foto disajikan lewat proxy /api/tickets/[kode]/photo. */
+  hasReportPhoto: boolean;
   resolutionNote: string | null;
-  resolutionPhotoUrl: string | null;
+  hasResolutionPhoto: boolean;
   rating: number | null;
   feedback: string | null;
   createdAt: string;
@@ -499,10 +501,17 @@ export async function getPublicTicket(
     .where(eq(ticketLogs.ticketId, ticket.id))
     .orderBy(asc(ticketLogs.createdAt), asc(ticketLogs.id));
 
-  const { id: _ticketId, ...publicFields } = ticket;
+  const {
+    id: _ticketId,
+    photoUrl,
+    resolutionPhotoUrl,
+    ...publicFields
+  } = ticket;
   void _ticketId;
   return {
     ...publicFields,
+    hasReportPhoto: photoUrl !== null,
+    hasResolutionPhoto: resolutionPhotoUrl !== null,
     createdAt: ticket.createdAt.toISOString(),
     updatedAt: ticket.updatedAt.toISOString(),
     resolvedAt: ticket.resolvedAt?.toISOString() ?? null,
@@ -693,4 +702,23 @@ export async function getQrMasterData(db: AnyDb): Promise<QrMasterData> {
       .orderBy(asc(assets.assetCode)),
   ]);
   return { rooms: roomRows, assets: assetRows };
+}
+
+/**
+ * URL foto tersimpan untuk proxy internal saja (server). Jangan pernah
+ * mengembalikan nilai ini ke klien; browser memakai route proxy.
+ */
+export async function getTicketPhotoUrls(
+  db: AnyDb,
+  ticketCode: string,
+): Promise<{ photoUrl: string | null; resolutionPhotoUrl: string | null } | null> {
+  const rows = await db
+    .select({
+      photoUrl: tickets.photoUrl,
+      resolutionPhotoUrl: tickets.resolutionPhotoUrl,
+    })
+    .from(tickets)
+    .where(eq(tickets.ticketCode, ticketCode))
+    .limit(1);
+  return rows[0] ?? null;
 }

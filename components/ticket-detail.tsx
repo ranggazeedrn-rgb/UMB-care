@@ -9,6 +9,7 @@ import {
 } from "@/components/ticket-badges";
 import { HASH_SECTIONS } from "@/config/navigation";
 import type { PublicTicket } from "@/db/reports";
+import { PhotoEvidence } from "@/components/photo-evidence";
 import { canSubmitFeedback } from "@/lib/ticket-view";
 import { formatDateTime } from "@/lib/format";
 import { useHashRoute } from "@/hooks/use-hash-route";
@@ -100,21 +101,14 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
           </div>
         ))}
       </dl>
-      {ticket.photoUrl ? (
-        <figure className="mt-8">
-          {/* Foto bukti dari storage eksternal; ukurannya tidak diketahui di muka. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={ticket.photoUrl}
-            alt="Foto bukti laporan"
-            className="max-h-[32rem] w-full rounded-2xl border border-border object-contain"
-          />
-          <figcaption className="mt-2 text-sm text-muted-foreground">
-            Foto bukti dari pelapor.
-          </figcaption>
-        </figure>
+      {ticket.hasReportPhoto ? (
+        <PhotoEvidence
+          ticketCode={ticket.ticketCode}
+          kind="report"
+          className="mt-8 max-w-xl"
+        />
       ) : null}
-      {ticket.resolutionNote || ticket.resolutionPhotoUrl ? (
+      {ticket.resolutionNote || ticket.hasResolutionPhoto ? (
         <div className="mt-8 rounded-2xl border border-border bg-card p-5 text-card-foreground">
           <h3 className="text-xl font-semibold">Hasil perbaikan</h3>
           {ticket.resolutionNote ? (
@@ -122,12 +116,11 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
               {ticket.resolutionNote}
             </p>
           ) : null}
-          {ticket.resolutionPhotoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={ticket.resolutionPhotoUrl}
-              alt="Foto hasil perbaikan"
-              className="mt-4 max-h-[32rem] w-full rounded-2xl border border-border object-contain"
+          {ticket.hasResolutionPhoto ? (
+            <PhotoEvidence
+              ticketCode={ticket.ticketCode}
+              kind="resolution"
+              className="mt-4 max-w-xl"
             />
           ) : null}
         </div>

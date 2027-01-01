@@ -8,6 +8,7 @@ import {
   StatusBadge,
   TriageBadge,
 } from "@/components/ticket-badges";
+import { PhotoEvidence } from "@/components/photo-evidence";
 import type { StaffTicket } from "@/db/staff";
 import { cn } from "@/lib/utils";
 
@@ -201,33 +202,19 @@ export function TicketSummary({ ticket }: { ticket: StaffTicket }) {
             : ""}
         </p>
       ) : null}
-      {ticket.photoUrl ? (
-        <p className="mt-2 text-sm">
-          <a
-            href={ticket.photoUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium underline underline-offset-4"
-          >
-            Lihat foto bukti pelapor
-          </a>
-        </p>
+      {ticket.hasReportPhoto || ticket.hasResolutionPhoto ? (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {ticket.hasReportPhoto ? (
+            <PhotoEvidence ticketCode={ticket.ticketCode} kind="report" />
+          ) : null}
+          {ticket.hasResolutionPhoto ? (
+            <PhotoEvidence ticketCode={ticket.ticketCode} kind="resolution" />
+          ) : null}
+        </div>
       ) : null}
       {ticket.resolutionNote ? (
-        <p className="mt-2 rounded-xl bg-muted p-3 text-sm leading-relaxed">
+        <p className="mt-3 rounded-xl bg-muted p-3 text-sm leading-relaxed">
           Catatan penyelesaian: {ticket.resolutionNote}
-        </p>
-      ) : null}
-      {ticket.resolutionPhotoUrl ? (
-        <p className="mt-2 text-sm">
-          <a
-            href={ticket.resolutionPhotoUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium underline underline-offset-4"
-          >
-            Lihat foto bukti perbaikan
-          </a>
         </p>
       ) : null}
     </div>

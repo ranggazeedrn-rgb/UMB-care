@@ -54,9 +54,10 @@ export interface StaffTicket {
   reporterContact: string | null;
   assignedTo: string | null;
   assigneeName: string | null;
-  photoUrl: string | null;
+  /** Keberadaan foto saja; URL storage tidak dikirim ke klien (proxy). */
+  hasReportPhoto: boolean;
   resolutionNote: string | null;
-  resolutionPhotoUrl: string | null;
+  hasResolutionPhoto: boolean;
   triageStatus: TriageStatus | null;
   triageReason: string | null;
   triageSuggestedPriority: TicketPriority | null;
@@ -105,8 +106,10 @@ export async function listStaffTickets(db: AnyDb): Promise<StaffTicket[]> {
     .leftJoin(users, eq(tickets.assignedTo, users.id))
     .orderBy(desc(tickets.createdAt))
     .limit(500);
-  return rows.map((row) => ({
+  return rows.map(({ photoUrl, resolutionPhotoUrl, ...row }) => ({
     ...row,
+    hasReportPhoto: photoUrl !== null,
+    hasResolutionPhoto: resolutionPhotoUrl !== null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
