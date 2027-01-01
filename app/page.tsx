@@ -70,8 +70,6 @@ const FAQ = [
   },
 ] as const;
 
-const BRACKET_TAGS = ["[ IT & LAB ]", "[ JARINGAN ]", "[ SARPRAS ]", "[ KEBERSIHAN ]"] as const;
-
 const DIVISION_IMAGES: Record<string, { src: string; alt: string }> = {
   "IT & Lab Komputer": {
     src: "/categories/it-lab.jpg",
@@ -149,26 +147,11 @@ export default function Home() {
                 <br />
                 lapor di sini.
               </h1>
-              <ul
-                aria-label="Kategori layanan"
-                className="mt-7 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3"
-              >
-                {BRACKET_TAGS.map((tag) => (
-                  <li key={tag}>
-                    <Link
-                      href="/#kategori"
-                      className="micro-label flex min-h-11 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-center text-zinc-300 backdrop-blur-sm transition-colors hover:text-foreground sm:justify-start"
-                    >
-                      {tag}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-zinc-300">
+              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-zinc-300">
                 Lapor kerusakan PC lab, Wi-Fi, sarpras, atau kebersihan tanpa
                 login. Pindai QR di ruangan atau isi form manual.
               </p>
-              <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
+              <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
                 <Link
                   href={ROUTES.report}
                   className="flex h-12 items-center justify-center rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
@@ -211,12 +194,6 @@ export default function Home() {
                   <dd className="font-medium">IT &amp; Lab Komputer</dd>
                 </div>
               </dl>
-              <div className="mt-5 flex flex-wrap items-center gap-2">
-                <PriorityBadge priority="TINGGI" />
-                <span className="text-sm text-muted-foreground">
-                  Contoh tampilan, bukan data nyata.
-                </span>
-              </div>
             </div>
           </div>
         </section>
