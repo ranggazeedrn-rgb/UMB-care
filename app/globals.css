@@ -25,7 +25,9 @@
   --umb-gold: #facc15;
   --umb-orange: #f97316;
 
-  --radius: 0.5rem;
+  /* Radius modern membulat namun tegas (DESIGN.md): tombol/input 12px,
+     kartu kaca 16px, badge status pill penuh. */
+  --radius: 0.75rem;
 
   /* Semantik (dark-only) */
   --background: var(--ink-950);
@@ -179,10 +181,11 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
 }
 
 @layer base {
@@ -229,26 +232,20 @@
 }
 
 /*
- * Ambient radial glow emerald UMB di belakang atas hero (DESIGN.md),
- * meniru posisi dan kelembutan glow biru Gambar 1 lalu memudar ke kanvas.
- * Satu sumber cahaya per halaman; jangan ditempel ke kartu.
+ * Ambient radial glow emerald UMB di belakang atas hero (DESIGN.md).
+ * Sejak ada foto /hero-bg.jpg, glow CSS ini hanya penguat sangat tipis
+ * di atas foto agar tidak dobel berlebihan; foto adalah sumber cahaya
+ * utamanya. Satu sumber cahaya per halaman; jangan ditempel ke kartu.
  */
 @utility hero-glow {
-  background:
-    radial-gradient(
-      ellipse 90% 55% at 50% -10%,
-      var(--umb-glow),
-      rgb(5 150 105 / 0.12) 45%,
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 55% 40% at 85% 0%,
-      rgb(16 185 129 / 0.14),
-      transparent 70%
-    );
+  background: radial-gradient(
+    ellipse 90% 55% at 50% -10%,
+    rgb(16 185 129 / 0.1),
+    transparent 72%
+  );
 }
 
-/* Permukaan kaca tipis bersudut tegas (DESIGN.md). */
+/* Permukaan kaca tipis membulat tegas, radius kartu 16px (DESIGN.md). */
 @utility glass-panel {
   background: var(--glass-background);
   color: var(--glass-foreground);
