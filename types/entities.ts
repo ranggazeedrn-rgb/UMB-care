@@ -4,6 +4,7 @@ import type {
   RoomType,
   TicketPriority,
   TicketStatus,
+  TriageStatus,
   UserRole,
 } from "./domain";
 
@@ -81,6 +82,10 @@ export interface Ticket {
   photoUrl: string | null;
   priority: TicketPriority;
   status: TicketStatus;
+  triageStatus: TriageStatus | null;
+  triageReason: string | null;
+  triageSuggestedPriority: TicketPriority | null;
+  triageCheckedAt: Date | null;
   resolutionNote: string | null;
   resolutionPhotoUrl: string | null;
   rating: number | null;

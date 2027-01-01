@@ -10,7 +10,11 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { assets, rooms } from "./facilities";
-import { ticketPriorityEnum, ticketStatusEnum } from "./enums";
+import {
+  ticketPriorityEnum,
+  ticketStatusEnum,
+  triageStatusEnum,
+} from "./enums";
 import { divisions, users } from "./organization";
 
 export const categories = pgTable(
@@ -55,6 +59,14 @@ export const tickets = pgTable(
     priority: ticketPriorityEnum("priority").notNull().default("SEDANG"),
     status: ticketStatusEnum("status").notNull().default("MENUNGGU"),
 
+    // Hasil triage anti-iseng (lib/triage.ts); nullable agar tiket lama
+    // dan tiket sebelum migrasi 0002 tetap sah. Hanya label + alasan +
+    // saran; tidak pernah mengubah status/prioritas secara otomatis.
+    triageStatus: triageStatusEnum("triage_status"),
+    triageReason: text("triage_reason"),
+    triageSuggestedPriority: ticketPriorityEnum("triage_suggested_priority"),
+    triageCheckedAt: timestamp("triage_checked_at", { withTimezone: true }),
+
     resolutionNote: text("resolution_note"),
     resolutionPhotoUrl: text("resolution_photo_url"),
     rating: smallint("rating"),
@@ -76,6 +88,7 @@ export const tickets = pgTable(
     index("idx_tickets_asset").on(table.assetId),
     index("idx_tickets_created_at").on(table.createdAt.desc()),
     index("idx_tickets_reporter").on(table.reporterId),
+    index("idx_tickets_triage").on(table.triageStatus),
     index("idx_tickets_assigned_to").on(table.assignedTo),
     check("tickets_rating_check", sql`${table.rating} BETWEEN 1 AND 5`),
   ],

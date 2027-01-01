@@ -43,6 +43,7 @@ async function main(): Promise<void> {
   try {
     if (!seedOnly) {
       await runSqlFile(client, "db/migrations/0001_init.sql");
+      await runSqlFile(client, "db/migrations/0002_triage.sql");
     }
     await runSqlFile(client, "db/seed.sql");
     if (withDemo) {

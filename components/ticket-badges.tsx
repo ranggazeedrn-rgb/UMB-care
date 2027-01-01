@@ -1,8 +1,10 @@
 import {
   TICKET_PRIORITY_LABELS,
   TICKET_STATUS_LABELS,
+  TRIAGE_STATUS_LABELS,
   type TicketPriority,
   type TicketStatus,
+  type TriageStatus,
 } from "@/types/domain";
 import { cn } from "@/lib/utils";
 
@@ -84,6 +86,37 @@ export function PriorityBadge({ priority }: { priority: TicketPriority }) {
     <SoftPill
       label={`Prioritas ${TICKET_PRIORITY_LABELS[priority].toLowerCase()}`}
       {...PRIORITY_CLASSES[priority]}
+    />
+  );
+}
+
+const TRIAGE_CLASSES: Record<TriageStatus, { pill: string; dot: string }> = {
+  VALID: {
+    pill: "bg-status-selesai-soft text-status-selesai-foreground",
+    dot: "bg-status-selesai",
+  },
+  PERLU_CEK: {
+    pill: "bg-status-menunggu-sparepart-soft text-status-menunggu-sparepart-foreground",
+    dot: "bg-status-menunggu-sparepart",
+  },
+  INDIKASI_TES: {
+    pill: "bg-status-ditolak-soft text-status-ditolak-foreground",
+    dot: "bg-status-ditolak",
+  },
+};
+
+export function TriageBadge({ triage }: { triage: TriageStatus | null }) {
+  if (!triage) {
+    return (
+      <span className="inline-flex min-h-7 items-center rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground">
+        Triage: belum dinilai
+      </span>
+    );
+  }
+  return (
+    <SoftPill
+      label={`Triage: ${TRIAGE_STATUS_LABELS[triage]}`}
+      {...TRIAGE_CLASSES[triage]}
     />
   );
 }

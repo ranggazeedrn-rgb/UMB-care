@@ -15,6 +15,13 @@ import {
 import { TICKET_PRIORITY_LABELS } from "@/types/domain";
 import { cn } from "@/lib/utils";
 
+interface DuplicateWarning {
+  ticketCode: string;
+  status: string;
+  title: string;
+  url: string;
+}
+
 interface CreatedReportResponse {
   ticketCode: string;
   divisionName: string;
@@ -57,6 +64,8 @@ export function ReportForm({
   const [errors, setErrors] = useState<ReportErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<CreatedReportResponse | null>(null);
+  const [duplicate, setDuplicate] = useState<DuplicateWarning | null>(null);
+  const [honeypot, setHoneypot] = useState("");
 
   const rooms = useMemo(
     () => data.rooms.filter((room) => room.buildingId === form.buildingId),
@@ -84,7 +93,7 @@ export function ReportForm({
     });
   };
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent, confirmDuplicate = false) => {
     event.preventDefault();
     const validation = validateReportInput(form);
     if (photo) {
@@ -110,14 +119,21 @@ export function ReportForm({
       body.set("categoryId", form.categoryId);
       body.set("title", form.title);
       body.set("description", form.description);
+      body.set("website", honeypot);
+      if (confirmDuplicate) body.set("confirmDuplicate", "1");
       if (photo) body.set("photo", photo);
 
       const response = await fetch("/api/lapor", { method: "POST", body });
       const payload = (await response.json().catch(() => null)) as
         | (CreatedReportResponse & { errors?: ReportErrors })
-        | { errors?: ReportErrors }
+        | { errors?: ReportErrors; duplicate?: DuplicateWarning }
         | null;
 
+      if (response.status === 409 && payload && "duplicate" in payload && payload.duplicate) {
+        setDuplicate(payload.duplicate);
+        setErrors(payload.errors ?? {});
+        return;
+      }
       if (!response.ok) {
         setErrors(
           payload?.errors ?? {
@@ -126,6 +142,7 @@ export function ReportForm({
         );
         return;
       }
+      setDuplicate(null);
       setCreated(payload as CreatedReportResponse);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
@@ -210,6 +227,51 @@ export function ReportForm({
           <CircleAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
           {errors.form}
         </p>
+      ) : null}
+
+      {/* Honeypot anti-bot: tersembunyi dari manusia dan teknologi bantu. */}
+      <div aria-hidden className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden">
+        <label>
+          Website
+          <input
+            tabIndex={-1}
+            autoComplete="off"
+            value={honeypot}
+            onChange={(event) => setHoneypot(event.target.value)}
+          />
+        </label>
+      </div>
+      {duplicate ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-border bg-card p-5 text-card-foreground"
+        >
+          <p className="font-semibold">Sudah ada tiket aktif untuk lokasi ini</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Tiket{" "}
+            <span className="ticket-code font-semibold text-foreground">
+              {duplicate.ticketCode}
+            </span>{" "}
+            ({duplicate.title}) masih aktif. Periksa dulu agar laporan tidak
+            menumpuk kembar.
+          </p>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href={duplicate.url}
+              className="flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              Lihat tiket {duplicate.ticketCode}
+            </Link>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={(event) => void submit(event, true)}
+              className="flex min-h-12 items-center justify-center rounded-xl border border-white/20 bg-white/[0.03] px-5 font-medium transition-colors hover:bg-accent disabled:opacity-50"
+            >
+              Masalah saya berbeda, tetap kirim
+            </button>
+          </div>
+        </div>
       ) : null}
 
       <fieldset className="space-y-5">
@@ -402,7 +464,7 @@ export function ReportForm({
           ) : (
             <p id="foto-bantuan" className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {storageConfigured
-                ? "Format JPG, PNG, atau WebP, maksimal 5 MB."
+                ? "Sangat dianjurkan untuk kerusakan fisik: foto membantu teknisi menyiapkan alat/sparepart. Format JPG, PNG, atau WebP, maksimal 5 MB."
                 : "Penyimpanan foto di server belum dikonfigurasi, jadi laporan dengan foto belum bisa dikirim. Laporan tanpa foto tetap bisa dikirim."}
             </p>
           )}
