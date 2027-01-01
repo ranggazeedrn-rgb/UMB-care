@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { CheckTicketForm } from "@/components/check-ticket-form";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
-import { PriorityBadge, StatusBadge } from "@/components/ticket-badges";
+import { StatusBadge } from "@/components/ticket-badges";
 import { ROUTES } from "@/config/navigation";
 import { SERVICE_DIVISIONS } from "@/config/services";
 
@@ -87,6 +87,13 @@ const DIVISION_IMAGES: Record<string, { src: string; alt: string }> = {
     src: "/categories/kebersihan.jpg",
     alt: "Wastafel toilet kampus berwarna gelap dengan keran chrome",
   },
+};
+
+const DIVISION_BLURBS: Record<string, string> = {
+  "IT & Lab Komputer": "PC, monitor, dan software praktikum yang bermasalah.",
+  "Jaringan & Wi-Fi": "Wi-Fi putus, LAN mati, atau access point bermasalah.",
+  "Sarana & Prasarana": "AC, lampu, furniture, dan kebocoran ruangan.",
+  "Kebersihan & Sanitasi": "Ruangan kotor, toilet, dan sampah menumpuk.",
 };
 
 function SectionHeading({
@@ -204,9 +211,9 @@ export default function Home() {
               label="[ Kategori ]"
               core="Kategori layanan,"
               dim="kami catat sampai selesai."
-              body="Setiap kategori terhubung ke satu divisi penanggung jawab. Saat kamu memilih kategori di form, laporan otomatis diarahkan ke divisi tersebut dengan prioritas awalnya."
+              body="Pilih divisinya, laporanmu otomatis diarahkan ke penanggung jawabnya."
             />
-            <div className="mt-10 grid gap-5 sm:grid-cols-2">
+            <div className="mt-10 grid gap-5 md:grid-cols-2">
               {SERVICE_DIVISIONS.map((division) => {
                 const image = DIVISION_IMAGES[division.name];
                 return (
@@ -215,12 +222,12 @@ export default function Home() {
                     className="group overflow-hidden rounded-2xl border border-white/[0.10] bg-white/[0.035] backdrop-blur-md"
                   >
                     {image ? (
-                      <div className="relative aspect-video overflow-hidden">
+                      <div className="relative aspect-[16/9] overflow-hidden">
                         <Image
                           src={image.src}
                           alt={image.alt}
                           fill
-                          sizes="(min-width: 1024px) 544px, (min-width: 640px) 50vw, 100vw"
+                          sizes="(min-width: 1024px) 544px, (min-width: 768px) 50vw, 100vw"
                           className="object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                         <div
@@ -232,26 +239,25 @@ export default function Home() {
                         </h3>
                       </div>
                     ) : null}
-                    <div className="p-5">
-                      {!image ? (
-                        <h3 className="text-xl font-semibold tracking-[-0.025em]">
-                          {division.name}
-                        </h3>
-                      ) : null}
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {division.description}
-                      </p>
-                      <ul className="mt-3">
-                        {division.categories.map((category) => (
-                          <li
-                            key={category.name}
-                            className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] py-3 last:border-b-0 last:pb-0"
-                          >
-                            <span className="text-[15px] font-medium">{category.name}</span>
-                            <PriorityBadge priority={category.defaultPriority} />
-                          </li>
-                        ))}
-                      </ul>
+                    <div className="flex items-end justify-between gap-4 p-5">
+                      <div>
+                        {!image ? (
+                          <h3 className="text-xl font-semibold tracking-[-0.025em]">
+                            {division.name}
+                          </h3>
+                        ) : null}
+                        <p className="text-sm leading-relaxed text-muted-foreground">
+                          {DIVISION_BLURBS[division.name] ?? division.description}
+                        </p>
+                      </div>
+                      <Link
+                        href={ROUTES.report}
+                        aria-label={`Laporkan masalah ${division.name}`}
+                        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-foreground transition-colors hover:text-umb-emerald"
+                      >
+                        Laporkan
+                        <ArrowRight aria-hidden className="h-4 w-4" />
+                      </Link>
                     </div>
                   </article>
                 );
