@@ -6,11 +6,20 @@ Helpdesk dan pelaporan fasilitas kampus Universitas Mayasari Bakti.
 Acuan produk ada di `PRD & Skema Database UMB-Care.md`, arah visual di
 `DESIGN.md`, dan istilah domain di `GLOSSARY.md`.
 
-Status: Phase 3 (landing minimalis, form laporan `/lapor` dengan prefill QR,
-auto-routing kategori ke divisi, dan lapisan anti-iseng; cek tiket
-`/cek-tiket/[kode]`; label QR siap cetak di `/qr`; login petugas `/login`;
-workspace teknisi `/teknisi`; dashboard admin `/admin` dengan ringkasan,
-tiket + label triage, CRUD master gedung/ruangan/aset, dan QR generator).
+Status: Phase 3 (landing minimalis, form laporan `/lapor` ruangan-first
+dengan prefill QR, scan QR PC in-app, auto-routing kategori ke divisi, dan
+lapisan anti-iseng; cek tiket `/cek-tiket/[kode]`; label QR siap cetak di
+`/qr`; login petugas `/login`; workspace teknisi `/teknisi`; dashboard
+admin `/admin` dengan ringkasan, tiket + label triage, CRUD master
+gedung/ruangan/aset, dan QR generator).
+
+Denah resmi: 1 gedung (Gedung Utama Universitas Mayasari Bakti, 2 lantai),
+10 ruangan/area aktif — lantai 2: Lab Komputer 208, Lab Komputer 209,
+Ruang Server, Ruang Marketing, Ruang Dekan Fakultas Informatika; lantai 1:
+Lobi Utama, Koridor Lantai 1, Ruang Kelas 101, Perpustakaan, Toilet
+Lantai 1 — dan 40 PC praktikum (20 per lab, `LAB208-PC-01..20` dan
+`LAB209-PC-01..20`). Slug QR sama dengan kode, mis.
+`/lapor?room=LAB-208` dan `/lapor?asset=LAB208-PC-01`.
 
 ## Menjalankan lokal
 
@@ -29,14 +38,17 @@ Salin `.env.example` menjadi `.env.local`, lalu isi `DATABASE_URL` dengan
 connection string PostgreSQL (Neon, Supabase, atau lokal).
 
 ```bash
-npm run db:setup        # migrasi 0001 + 0002 (triage) + seed master data
+npm run db:setup        # migrasi 0001 + 0002 (triage) + 0003 (terdampak) + seed
 npm run db:setup:demo   # sama, ditambah akun dan tiket demo (development saja)
 npm run db:setup:seed-only
 npm run db:studio
 ```
 
 `db/seed.sql` hanya berisi master data (divisi, kategori, gedung, ruangan,
-aset) dan aman dijalankan ulang tanpa menimpa data yang sudah ada. Akun
+aset) dan aman dijalankan ulang: master denah resmi di-upsert by code,
+sedangkan master lama generik dinonaktifkan (`is_active=false`, migrasi
+`0003_affected_count.sql`), bukan dihapus, agar riwayat tiket lama utuh.
+Seed wajib dijalankan setelah migrasi 0003. Akun
 demo berpassword tetap hanya ada di `db/seed-demo.sql`; jangan jalankan
 seed demo ke database produksi.
 
@@ -62,11 +74,17 @@ pernah dijalankan ke database produksi.
 
 ## Anti-iseng dan triage
 
-Form `/lapor` tetap tanpa login, dilindungi honeypot anti-bot, rate limit
-maksimal 3 laporan berhasil per 15 menit per IP + kontak pelapor, deteksi
-tiket duplikat aktif pada ruangan/aset yang sama (peringatan berisi kode
-tiket aktif; pelapor boleh melanjutkan secara eksplisit), dan validasi
-deskripsi minimal. Rate limiter berjalan dalam memori proses, jadi di
+Form `/lapor` tetap tanpa login dan ruangan-first: pilih lantai lalu
+ruangan (gedung otomatis), di lab pindai QR PC dengan kamera in-app atau
+pilih nomor PC manual. Dilindungi honeypot anti-bot, rate limit maksimal
+3 laporan berhasil per 15 menit per IP + kontak pelapor, deteksi tiket
+duplikat aktif pada ruangan/aset yang sama, dan validasi deskripsi
+minimal. Bila tiket aktif sudah ada di lokasi itu, banner menawarkan
+"Saya juga mengalami ini (+1)": `affected_count` naik atomik sekali per
+perangkat (cookie anonim httpOnly + rate limit IP, tanpa log timeline
+agar tidak spam) dan jumlah "N terdampak" tampil di cek tiket serta
+workspace teknisi/admin; pelapor dengan masalah berbeda tetap boleh
+melanjutkan laporan baru secara eksplisit. Rate limiter berjalan dalam memori proses, jadi di
 serverless batasnya per-instance, bukan global — cukup untuk meredam iseng
 sederhana; ganti penyimpanannya ke Redis bila butuh batas global.
 

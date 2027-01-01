@@ -29,6 +29,7 @@ before(async () => {
   client = await PGlite.create({ extensions: { pgcrypto } });
   await client.exec(await readSql("db/migrations/0001_init.sql"));
   await client.exec(await readSql("db/migrations/0002_triage.sql"));
+  await client.exec(await readSql("db/migrations/0003_affected_count.sql"));
   await client.exec(await readSql("db/seed.sql"));
   db = drizzle(client, { schema });
 });
@@ -39,7 +40,7 @@ after(async () => {
 
 async function baseInput(): Promise<ReportInput> {
   const data = await getReportFormData(db);
-  const prefill = resolvePrefill(data, parseReportPrefill({ asset: "LAB1-PC14" }));
+  const prefill = resolvePrefill(data, parseReportPrefill({ asset: "LAB208-PC-14" }));
   const category = data.categories.find((row) => row.name === "Hardware PC / Monitor");
   assert.ok(category && prefill.buildingId && prefill.roomId && prefill.assetId);
   return {
@@ -55,21 +56,22 @@ async function baseInput(): Promise<ReportInput> {
 }
 
 describe("prefill QR dari master data seed", () => {
-  it("slug aset LAB1-PC14 mengisi gedung, ruangan, dan aset", async () => {
+  it("slug aset LAB208-PC-14 mengisi gedung, ruangan, dan aset", async () => {
     const data = await getReportFormData(db);
-    const resolved = resolvePrefill(data, parseReportPrefill({ asset: "LAB1-PC14" }));
+    const resolved = resolvePrefill(data, parseReportPrefill({ asset: "LAB208-PC-14" }));
     const asset = data.assets.find((row) => row.id === resolved.assetId);
     const room = data.rooms.find((row) => row.id === resolved.roomId);
-    assert.equal(asset?.assetCode, "LAB1-PC-14");
-    assert.equal(room?.code, "LAB-KOM-1");
+    assert.equal(asset?.assetCode, "LAB208-PC-14");
+    assert.equal(room?.code, "LAB-208");
+    assert.equal(room?.floor, 2);
     assert.equal(resolved.notice, null);
   });
 
   it("kode aset dan slug ruangan juga dikenali", async () => {
     const data = await getReportFormData(db);
-    const byCode = resolvePrefill(data, parseReportPrefill({ asset: "LAB1-PC-14" }));
+    const byCode = resolvePrefill(data, parseReportPrefill({ asset: "LAB208-PC-14" }));
     assert.ok(byCode.assetId);
-    const byRoom = resolvePrefill(data, parseReportPrefill({ room: "LAB1" }));
+    const byRoom = resolvePrefill(data, parseReportPrefill({ room: "LAB-208" }));
     assert.ok(byRoom.roomId);
     assert.equal(byRoom.assetId, null);
   });
@@ -85,10 +87,10 @@ describe("prefill QR dari master data seed", () => {
     const data = await getReportFormData(db);
     const resolved = resolvePrefill(
       data,
-      parseReportPrefill({ room: "R101", asset: "LAB1-PC14" }),
+      parseReportPrefill({ room: "KELAS-101", asset: "LAB208-PC-14" }),
     );
     const room = data.rooms.find((row) => row.id === resolved.roomId);
-    assert.equal(room?.code, "LAB-KOM-1");
+    assert.equal(room?.code, "LAB-208");
     assert.match(resolved.notice ?? "", /tidak cocok/);
   });
 });
@@ -104,8 +106,9 @@ describe("pembuatan tiket end-to-end", () => {
 
     const ticket = await getPublicTicket(db, created.ticketCode);
     assert.ok(ticket);
-    assert.equal(ticket.assetCode, "LAB1-PC-14");
-    assert.equal(ticket.roomCode, "LAB-KOM-1");
+    assert.equal(ticket.assetCode, "LAB208-PC-14");
+    assert.equal(ticket.roomCode, "LAB-208");
+    assert.equal(ticket.affectedCount, 1);
     assert.equal(ticket.logs.length, 1);
     assert.equal(ticket.logs[0].newStatus, "MENUNGGU");
     // Privasi: nama dan kontak pelapor tidak ada di view publik.
@@ -117,7 +120,7 @@ describe("pembuatan tiket end-to-end", () => {
   it("menolak aset dari ruangan lain", async () => {
     const input = await baseInput();
     const data = await getReportFormData(db);
-    const otherRoom = data.rooms.find((row) => row.code === "R-101");
+    const otherRoom = data.rooms.find((row) => row.code === "KELAS-101");
     assert.ok(otherRoom);
     await assert.rejects(
       () => createReport(db, { ...input, roomId: otherRoom.id, buildingId: otherRoom.buildingId }, null),
@@ -128,11 +131,14 @@ describe("pembuatan tiket end-to-end", () => {
 
   it("menolak ruangan dari gedung lain", async () => {
     const input = await baseInput();
-    const data = await getReportFormData(db);
-    const otherBuilding = data.buildings.find((row) => row.code === "GD-B");
-    assert.ok(otherBuilding);
+    // Denah resmi hanya 1 gedung; gedung asing apa pun harus ditolak.
     await assert.rejects(
-      () => createReport(db, { ...input, buildingId: otherBuilding.id }, null),
+      () =>
+        createReport(
+          db,
+          { ...input, buildingId: "99999999-9999-4999-8999-999999999998" },
+          null,
+        ),
       (error: unknown) =>
         error instanceof ReportValidationError && Boolean(error.errors.roomId),
     );
@@ -193,12 +199,13 @@ describe("cek tiket dan umpan balik", () => {
 });
 
 describe("master data label QR", () => {
-  it("memuat ruangan dan aset seed termasuk LAB1-PC-14", async () => {
+  it("memuat ruangan dan aset aktif seed termasuk LAB208-PC-14", async () => {
     const data = await getQrMasterData(db);
-    assert.equal(data.rooms.length, 11);
-    assert.equal(data.assets.length, 50);
-    const pc14 = data.assets.find((asset) => asset.assetCode === "LAB1-PC-14");
-    assert.equal(pc14?.qrCodeSlug, "LAB1-PC14");
-    assert.equal(pc14?.roomName, "Lab Komputer 1");
+    assert.equal(data.rooms.length, 10);
+    assert.equal(data.assets.length, 40);
+    const pc14 = data.assets.find((asset) => asset.assetCode === "LAB208-PC-14");
+    assert.equal(pc14?.qrCodeSlug, "LAB208-PC-14");
+    assert.equal(pc14?.roomName, "Lab Komputer 208");
+    assert.equal(pc14?.roomFloor, 2);
   });
 });

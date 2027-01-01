@@ -27,16 +27,16 @@ const VALID_INPUT: ReportInput = {
 
 describe("parsing prefill QR", () => {
   it("menerima slug ruangan dan aset", () => {
-    assert.deepEqual(parseReportPrefill({ room: "LAB1", asset: "LAB1-PC14" }), {
-      room: "LAB1",
-      asset: "LAB1-PC14",
-    });
+    assert.deepEqual(
+      parseReportPrefill({ room: "LAB-208", asset: "LAB208-PC-14" }),
+      { room: "LAB-208", asset: "LAB208-PC-14" },
+    );
   });
 
   it("menyamakan huruf kecil dan mengambil nilai pertama dari array", () => {
     assert.deepEqual(
-      parseReportPrefill({ room: ["lab-kom-1", "R101"], asset: "lab1-pc-14" }),
-      { room: "LAB-KOM-1", asset: "LAB1-PC-14" },
+      parseReportPrefill({ room: ["lab-208", "KELAS-101"], asset: "lab208-pc-14" }),
+      { room: "LAB-208", asset: "LAB208-PC-14" },
     );
   });
 

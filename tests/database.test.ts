@@ -19,6 +19,7 @@ before(async () => {
   client = await PGlite.create({ extensions: { pgcrypto } });
   await client.exec(await readSql("db/migrations/0001_init.sql"));
   await client.exec(await readSql("db/migrations/0002_triage.sql"));
+  await client.exec(await readSql("db/migrations/0003_affected_count.sql"));
   await client.exec(await readSql("db/seed.sql"));
   await client.exec(await readSql("db/seed-demo.sql"));
   db = drizzle(client, { schema });
@@ -67,13 +68,19 @@ describe("seed.sql", () => {
     assert.equal(categories.length, 13);
 
     const buildings = await db.select().from(schema.buildings);
-    assert.equal(buildings.length, 2);
+    assert.equal(buildings.length, 1);
+    assert.equal(buildings[0]?.code, "GEDUNG-UTAMA");
+    assert.equal(buildings[0]?.floors, 2);
 
     const rooms = await db.select().from(schema.rooms);
-    assert.equal(rooms.length, 11);
+    assert.equal(rooms.length, 10);
+    assert.equal(rooms.filter((room) => room.isActive).length, 10);
+    assert.equal(rooms.filter((room) => room.floor === 2).length, 5);
+    assert.equal(rooms.filter((room) => room.floor === 1).length, 5);
 
     const assets = await db.select().from(schema.assets);
-    assert.equal(assets.length, 50);
+    assert.equal(assets.length, 40);
+    assert.equal(assets.filter((asset) => asset.isActive).length, 40);
   });
 
   it("membuat 20 PC per lab dengan kode dan slug QR sesuai PRD", async () => {
@@ -83,12 +90,12 @@ describe("seed.sql", () => {
       .where(eq(schema.assets.assetType, "PC"));
     assert.equal(pcs.length, 40);
 
-    const pc14 = pcs.find((asset) => asset.assetCode === "LAB1-PC-14");
-    assert.ok(pc14, "aset LAB1-PC-14 harus ada");
-    assert.equal(pc14.qrCodeSlug, "LAB1-PC14");
+    const pc14 = pcs.find((asset) => asset.assetCode === "LAB208-PC-14");
+    assert.ok(pc14, "aset LAB208-PC-14 harus ada");
+    assert.equal(pc14.qrCodeSlug, "LAB208-PC-14");
 
-    const lab2First = pcs.find((asset) => asset.assetCode === "LAB2-PC-01");
-    assert.equal(lab2First?.qrCodeSlug, "LAB2-PC01");
+    const lab2First = pcs.find((asset) => asset.assetCode === "LAB209-PC-01");
+    assert.equal(lab2First?.qrCodeSlug, "LAB209-PC-01");
 
     const labRooms = await db
       .select()
@@ -144,8 +151,8 @@ describe("seed-demo.sql lewat Drizzle", () => {
     assert.equal(pcTicket.status, "SELESAI");
     assert.equal(pcTicket.priority, "TINGGI");
     assert.equal(pcTicket.category.name, "Hardware PC / Monitor");
-    assert.equal(pcTicket.room.code, "LAB-KOM-1");
-    assert.equal(pcTicket.asset?.assetCode, "LAB1-PC-14");
+    assert.equal(pcTicket.room.code, "LAB-208");
+    assert.equal(pcTicket.asset?.assetCode, "LAB208-PC-14");
     assert.equal(pcTicket.logs.length, 3);
   });
 
@@ -166,7 +173,8 @@ describe("seed-demo.sql lewat Drizzle", () => {
 describe("fondasi Phase 1: migrasi ulang dan alokasi kode tiket", () => {
   it("migrasi aman dijalankan ulang tanpa mengubah data", async () => {
     await client.exec(await readSql("db/migrations/0001_init.sql"));
-  await client.exec(await readSql("db/migrations/0002_triage.sql"));
+    await client.exec(await readSql("db/migrations/0002_triage.sql"));
+    await client.exec(await readSql("db/migrations/0003_affected_count.sql"));
     const divisions = await db.select().from(schema.divisions);
     assert.equal(divisions.length, 4);
   });
@@ -176,7 +184,7 @@ describe("fondasi Phase 1: migrasi ulang dan alokasi kode tiket", () => {
       (row) => row.name === "Hardware PC / Monitor",
     );
     const room = (await db.select().from(schema.rooms)).find(
-      (row) => row.code === "LAB-KOM-1",
+      (row) => row.code === "LAB-208",
     );
     assert.ok(category && room);
 

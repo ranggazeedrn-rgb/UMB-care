@@ -146,8 +146,10 @@ before(async () => {
   client = await PGlite.create({ extensions: { pgcrypto } });
   await client.exec(await readSql("db/migrations/0001_init.sql"));
   await client.exec(await readSql("db/migrations/0002_triage.sql"));
-  // Migrasi 0002 idempoten: menjalankan ulang tidak error.
+  // Migrasi 0002 + 0003 idempoten: menjalankan ulang tidak error.
   await client.exec(await readSql("db/migrations/0002_triage.sql"));
+  await client.exec(await readSql("db/migrations/0003_affected_count.sql"));
+  await client.exec(await readSql("db/migrations/0003_affected_count.sql"));
   await client.exec(await readSql("db/seed.sql"));
   await client.exec(await readSql("db/seed-demo.sql"));
   db = drizzle(client, { schema });
@@ -161,11 +163,11 @@ async function seedIds() {
   const [room] = await db
     .select()
     .from(schema.rooms)
-    .where(eq(schema.rooms.code, "LAB-KOM-1"));
+    .where(eq(schema.rooms.code, "LAB-208"));
   const [asset] = await db
     .select()
     .from(schema.assets)
-    .where(eq(schema.assets.assetCode, "LAB1-PC-14"));
+    .where(eq(schema.assets.assetCode, "LAB208-PC-14"));
   const [category] = await db
     .select()
     .from(schema.categories)
