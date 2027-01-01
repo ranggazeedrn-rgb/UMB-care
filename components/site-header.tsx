@@ -96,10 +96,12 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2">
           <Link
             href={ROUTES.report}
+            aria-current={pathname === ROUTES.report ? "page" : undefined}
             className={cn(
-              "hidden min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:flex",
-              pathname === ROUTES.report &&
-                "ring-2 ring-umb-emerald ring-offset-2 ring-offset-background",
+              "hidden min-h-11 items-center rounded-xl px-4 text-sm font-medium transition-colors sm:flex",
+              pathname === ROUTES.report
+                ? "border border-umb-emerald/50 bg-status-selesai-soft text-status-selesai-foreground"
+                : "bg-primary text-primary-foreground transition-opacity hover:opacity-90",
             )}
           >
             Buat laporan
@@ -145,7 +147,13 @@ export function SiteHeader() {
               <Link
                 href={ROUTES.report}
                 onClick={() => setMenuOpen(false)}
-                className="flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
+                aria-current={pathname === ROUTES.report ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-medium",
+                  pathname === ROUTES.report
+                    ? "border border-umb-emerald/50 bg-status-selesai-soft text-status-selesai-foreground"
+                    : "bg-primary text-primary-foreground",
+                )}
               >
                 Buat laporan
               </Link>

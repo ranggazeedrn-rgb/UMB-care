@@ -1,9 +1,16 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { Search } from "lucide-react";
 import { PrintLabelsButton, QrLabel } from "@/components/qr-label";
 import type { QrMasterData } from "@/db/reports";
-import { assetQrLabel, roomQrLabel, type QrLabelData } from "@/lib/qr";
+import {
+  assetQrLabel,
+  filterQrLabels,
+  roomQrLabel,
+  type QrLabelData,
+} from "@/lib/qr";
+import { cn } from "@/lib/utils";
 
 const SEED_EXAMPLES: QrMasterData = {
   rooms: [
@@ -46,13 +53,38 @@ export function QrLabelGrid({
   const getServerSnapshot = useCallback(() => configuredOrigin, [configuredOrigin]);
   const origin = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
+  const [floor, setFloor] = useState<number | null>(null);
+  const [roomCode, setRoomCode] = useState("");
+  const [query, setQuery] = useState("");
+
   const source = data ?? SEED_EXAMPLES;
-  const labels: QrLabelData[] = origin
-    ? [
-        ...source.rooms.map((room) => roomQrLabel(origin, room)),
-        ...source.assets.map((asset) => assetQrLabel(origin, asset)),
-      ]
-    : [];
+  const labels: QrLabelData[] = useMemo(
+    () =>
+      origin
+        ? [
+            ...source.rooms.map((room) => roomQrLabel(origin, room)),
+            ...source.assets.map((asset) => assetQrLabel(origin, asset)),
+          ]
+        : [],
+    [origin, source],
+  );
+  const filtered = useMemo(
+    () => filterQrLabels(labels, { floor, roomCode, query }),
+    [labels, floor, roomCode, query],
+  );
+  const floors = useMemo(
+    () =>
+      [...new Set(source.rooms.map((room) => room.floor))].sort((a, b) => a - b),
+    [source.rooms],
+  );
+
+  const filterButtonClass = (active: boolean) =>
+    cn(
+      "flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-medium transition-colors",
+      active
+        ? "border-umb-emerald/60 bg-status-selesai-soft text-status-selesai-foreground"
+        : "border-white/[0.12] bg-white/[0.03] text-muted-foreground hover:text-foreground",
+    );
 
   return (
     <div>
@@ -62,7 +94,7 @@ export function QrLabelGrid({
             ? "Database belum terhubung, jadi yang tampil adalah contoh label dari data seed: ruangan Lab Komputer 208 dan aset LAB208-PC-14. Setelah database terhubung dan seed dijalankan, halaman ini menampilkan label seluruh ruangan dan aset aktif."
             : "Label ruangan dan aset aktif dari master data. Cetak lalu tempel di ruangan dan meja PC; pemindaian membuka form laporan yang sudah terisi lokasinya."}
         </p>
-        <PrintLabelsButton />
+        <PrintLabelsButton count={filtered.length} />
       </div>
       {!configuredOrigin ? (
         <p className="mt-4 rounded-2xl border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground print:hidden">
@@ -72,12 +104,89 @@ export function QrLabelGrid({
           domain resmi UMB-Care agar stiker tidak mengarah ke alamat sementara.
         </p>
       ) : null}
-      {origin ? (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
-          {labels.map((label) => (
-            <QrLabel key={`${label.slug}-${label.url}`} label={label} />
+
+      <div className="mt-6 space-y-3 print:hidden">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter lantai">
+          <button
+            type="button"
+            aria-pressed={floor === null}
+            onClick={() => setFloor(null)}
+            className={filterButtonClass(floor === null)}
+          >
+            Semua lantai
+          </button>
+          {floors.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={floor === value}
+              onClick={() => setFloor(value)}
+              className={filterButtonClass(floor === value)}
+            >
+              Lantai {value}
+            </button>
           ))}
+          <label className="sr-only" htmlFor="qr-filter-ruangan">
+            Filter ruangan
+          </label>
+          <select
+            id="qr-filter-ruangan"
+            value={roomCode}
+            onChange={(event) => setRoomCode(event.target.value)}
+            className="ticket-code min-h-11 rounded-xl border border-input bg-background px-3 text-sm text-foreground"
+          >
+            <option value="">Semua ruangan</option>
+            {source.rooms.map((room) => (
+              <option key={room.id} value={room.code}>
+                {room.code} · {room.name}
+              </option>
+            ))}
+          </select>
         </div>
+        <div className="relative max-w-md">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <label className="sr-only" htmlFor="qr-cari">
+            Cari kode atau nama aset
+          </label>
+          <input
+            id="qr-cari"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Cari kode/nama, mis. LAB208-PC-14"
+            autoComplete="off"
+            spellCheck={false}
+            className="ticket-code min-h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-sm text-foreground placeholder:text-muted-foreground"
+          />
+        </div>
+        <p role="status" className="text-sm text-muted-foreground">
+          Menampilkan{" "}
+          <span className="ticket-code font-semibold text-foreground">
+            {filtered.length}
+          </span>{" "}
+          dari{" "}
+          <span className="ticket-code font-semibold text-foreground">
+            {labels.length}
+          </span>{" "}
+          label.
+        </p>
+      </div>
+
+      {origin ? (
+        filtered.length > 0 ? (
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
+            {filtered.map((label) => (
+              <QrLabel key={`${label.slug}-${label.url}`} label={label} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-8 rounded-2xl border border-border bg-card p-5 text-muted-foreground print:hidden">
+            Tidak ada label yang cocok dengan filter ini. Longgarkan filter
+            lantai/ruangan atau kosongkan pencarian.
+          </p>
+        )
       ) : (
         <p className="mt-8 text-muted-foreground">Menyiapkan label QR...</p>
       )}

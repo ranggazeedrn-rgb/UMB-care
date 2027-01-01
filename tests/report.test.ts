@@ -29,14 +29,14 @@ describe("parsing prefill QR", () => {
   it("menerima slug ruangan dan aset", () => {
     assert.deepEqual(
       parseReportPrefill({ room: "LAB-208", asset: "LAB208-PC-14" }),
-      { room: "LAB-208", asset: "LAB208-PC-14" },
+      { room: "LAB-208", asset: "LAB208-PC-14", division: null },
     );
   });
 
   it("menyamakan huruf kecil dan mengambil nilai pertama dari array", () => {
     assert.deepEqual(
       parseReportPrefill({ room: ["lab-208", "KELAS-101"], asset: "lab208-pc-14" }),
-      { room: "LAB-208", asset: "LAB208-PC-14" },
+      { room: "LAB-208", asset: "LAB208-PC-14", division: null },
     );
   });
 

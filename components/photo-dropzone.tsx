@@ -35,14 +35,15 @@ export function PhotoDropzone({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!file) {
-      setPreviewUrl(null);
-      return;
-    }
+    if (!file) return;
     const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
+    const timer = setTimeout(() => setPreviewUrl(url), 0);
+    return () => {
+      clearTimeout(timer);
+      URL.revokeObjectURL(url);
+    };
   }, [file]);
+  const shownPreview = file ? previewUrl : null;
 
   const pick = (list: FileList | null) => onChange(list?.[0] ?? null);
 
@@ -74,12 +75,12 @@ export function PhotoDropzone({
           event.target.value = "";
         }}
       />
-      {file && previewUrl ? (
+      {file && shownPreview ? (
         <div className="flex items-center gap-4 rounded-2xl border border-white/[0.12] bg-white/[0.03] p-4">
           {/* Pratinjau lokal dari berkas pelapor, bukan aset server. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={previewUrl}
+            src={shownPreview}
             alt="Pratinjau foto bukti yang dipilih"
             className="h-16 w-16 shrink-0 rounded-xl object-cover"
           />

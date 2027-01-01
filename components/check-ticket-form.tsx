@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
+import { LoaderCircle } from "lucide-react";
 import { ROUTES } from "@/config/navigation";
 import { parseTicketCode } from "@/lib/ticket-code";
 
@@ -9,6 +10,7 @@ export function CheckTicketForm({ idPrefix = "cek" }: { idPrefix?: string }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -20,7 +22,7 @@ export function CheckTicketForm({ idPrefix = "cek" }: { idPrefix?: string }) {
       return;
     }
     setError(null);
-    router.push(ROUTES.ticketDetail(parsed.code));
+    startTransition(() => router.push(ROUTES.ticketDetail(parsed.code)));
   };
 
   const inputId = `${idPrefix}-kode-tiket`;
@@ -29,7 +31,7 @@ export function CheckTicketForm({ idPrefix = "cek" }: { idPrefix?: string }) {
   return (
     <form onSubmit={submit} noValidate>
       <label htmlFor={inputId} className="text-sm font-semibold">
-        Kode tiket
+        Kode tiket<span aria-hidden className="ml-1 font-semibold text-umb-emerald">*</span>
       </label>
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         <input
@@ -38,6 +40,7 @@ export function CheckTicketForm({ idPrefix = "cek" }: { idPrefix?: string }) {
           value={code}
           onChange={(event) => setCode(event.target.value)}
           placeholder="UMBC-2027-0012"
+          required
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
@@ -47,9 +50,18 @@ export function CheckTicketForm({ idPrefix = "cek" }: { idPrefix?: string }) {
         />
         <button
           type="submit"
-          className="min-h-12 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          disabled={pending}
+          aria-busy={pending}
+          className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
         >
-          Cek status tiket
+          {pending ? (
+            <>
+              <LoaderCircle aria-hidden className="h-4 w-4 animate-spin" />
+              Mencari...
+            </>
+          ) : (
+            "Cek status tiket"
+          )}
         </button>
       </div>
       {error ? (

@@ -286,6 +286,19 @@
 }
 
 @media print {
+  /* Cetak satuan: hanya label bertanda .qr-print-single yang tampil. */
+  html[data-print-single="1"] body * {
+    visibility: hidden;
+  }
+  html[data-print-single="1"] .qr-print-single,
+  html[data-print-single="1"] .qr-print-single * {
+    visibility: visible;
+  }
+  html[data-print-single="1"] .qr-print-single {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
   .qr-print,
   [data-qr-print] {
     background: #ffffff !important;

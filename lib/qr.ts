@@ -57,6 +57,14 @@ export function buildReportUrl(origin: string, target: ReportUrlTarget): string 
 }
 
 export interface QrLabelData {
+  /** Jenis label untuk filter /qr. */
+  kind: "room" | "asset";
+  /** Lantai ruangan/aset untuk filter, bila diketahui. */
+  floor: number | null;
+  /** Kode ruangan induk untuk filter ruangan. */
+  roomCode: string;
+  /** Nama ruangan induk untuk label filter. */
+  roomName: string;
   /** Label besar di stiker, contoh "LAB208-PC-14" atau "Lab Komputer 208". */
   title: string;
   /** Baris pendukung, contoh nama ruangan dan gedung. */
@@ -81,6 +89,10 @@ export function roomQrLabel(
   if (room.floor !== undefined) parts.push(`Lantai ${room.floor}`);
   if (room.buildingName) parts.push(room.buildingName);
   return {
+    kind: "room",
+    floor: room.floor ?? null,
+    roomCode: room.code,
+    roomName: room.name,
     title: room.name,
     subtitle: parts.join(" · "),
     url: buildReportUrl(origin, { roomSlug: room.qrCodeSlug }),
@@ -95,6 +107,7 @@ export function assetQrLabel(
     assetCode: string;
     qrCodeSlug: string;
     roomName?: string;
+    roomCode?: string;
     roomFloor?: number;
   },
 ): QrLabelData {
@@ -102,9 +115,38 @@ export function assetQrLabel(
   if (asset.roomName) parts.push(asset.roomName);
   if (asset.roomFloor !== undefined) parts.push(`Lantai ${asset.roomFloor}`);
   return {
+    kind: "asset",
+    floor: asset.roomFloor ?? null,
+    roomCode: asset.roomCode ?? "",
+    roomName: asset.roomName ?? "",
     title: asset.assetCode,
     subtitle: parts.join(" · "),
     url: buildReportUrl(origin, { assetSlug: asset.qrCodeSlug }),
     slug: asset.qrCodeSlug,
   };
+}
+
+export interface QrLabelFilter {
+  /** null = semua lantai. */
+  floor: number | null;
+  /** Kode ruangan, "" = semua ruangan. */
+  roomCode: string;
+  /** Pencarian bebas kode/nama, tidak peka huruf. */
+  query: string;
+}
+
+/** Menyaring label QR untuk tampilan/cetak; tidak mengubah data master. */
+export function filterQrLabels(
+  labels: readonly QrLabelData[],
+  filter: QrLabelFilter,
+): QrLabelData[] {
+  const query = filter.query.trim().toLowerCase();
+  return labels.filter((label) => {
+    if (filter.floor !== null && label.floor !== filter.floor) return false;
+    if (filter.roomCode && label.roomCode !== filter.roomCode) return false;
+    if (!query) return true;
+    const haystack =
+      `${label.title} ${label.subtitle} ${label.slug} ${label.roomName} ${label.roomCode}`.toLowerCase();
+    return haystack.includes(query);
+  });
 }
