@@ -17,23 +17,23 @@ import { SERVICE_DIVISIONS } from "@/config/services";
 const STEPS = [
   {
     icon: QrCode,
-    title: "Pindai QR atau pilih lokasi",
-    body: "Stiker QR di ruangan dan meja PC mengisi gedung, ruangan, dan nomor aset secara otomatis. Tanpa QR, lokasi bisa dipilih manual.",
+    title: "Pindai QR atau isi form",
+    body: "Pindai QR di ruangan atau PC, atau isi form manual.",
   },
   {
     icon: PenLine,
     title: "Tulis laporan",
-    body: "Pilih kategori, jelaskan kerusakannya, lalu lampirkan foto bukti bila ada. Nama dan kontak kampus cukup, tanpa login.",
+    body: "Jelaskan kerusakannya dan lampirkan foto bukti bila ada, tanpa login.",
   },
   {
     icon: Route,
-    title: "Diarahkan ke divisi",
-    body: "Kategori menentukan divisi penanggung jawab secara otomatis, dan kamu langsung menerima kode tiket untuk melacaknya.",
+    title: "Terima kode tiket",
+    body: "Laporan otomatis diarahkan ke divisi terkait, kamu menerima kode tiketnya.",
   },
   {
     icon: ClipboardCheck,
     title: "Pantau sampai selesai",
-    body: "Teknisi memperbarui status dan catatan perbaikan. Setelah selesai, kamu bisa memberi penilaian dan ulasan.",
+    body: "Cek statusnya kapan saja sampai selesai, lalu beri penilaian.",
   },
 ] as const;
 
@@ -271,14 +271,14 @@ export default function Home() {
             <SectionHeading
               label="[ Alur lapor ]"
               core="Empat langkah"
-              dim="dari kerusakan ditemukan sampai bisa dinilai."
-              body="Dari menemukan kerusakan sampai perbaikan selesai dan bisa dinilai, semuanya tercatat dalam satu tiket."
+              dim="dari lapor sampai selesai."
+              body="Semuanya tercatat dalam satu tiket."
             />
             <ol className="mt-10 grid lg:ml-[13.5rem] lg:grid-cols-4">
               {STEPS.map((step, index) => (
                 <li
                   key={step.title}
-                  className="relative border-l border-white/[0.08] pb-8 pl-6 last:pb-0 lg:border-l-0 lg:border-t lg:pb-0 lg:pl-0 lg:pr-6 lg:pt-6"
+                  className="relative border-l border-white/[0.08] pb-6 pl-6 last:pb-0 lg:border-l-0 lg:border-t lg:pb-0 lg:pl-0 lg:pr-6 lg:pt-6"
                 >
                   <span
                     aria-hidden
