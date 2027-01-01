@@ -18,6 +18,7 @@ let db: PgliteDatabase<typeof schema>;
 before(async () => {
   client = await PGlite.create({ extensions: { pgcrypto } });
   await client.exec(await readSql("db/migrations/0001_init.sql"));
+  await client.exec(await readSql("db/migrations/0002_triage.sql"));
   await client.exec(await readSql("db/seed.sql"));
   await client.exec(await readSql("db/seed-demo.sql"));
   db = drizzle(client, { schema });
@@ -165,6 +166,7 @@ describe("seed-demo.sql lewat Drizzle", () => {
 describe("fondasi Phase 1: migrasi ulang dan alokasi kode tiket", () => {
   it("migrasi aman dijalankan ulang tanpa mengubah data", async () => {
     await client.exec(await readSql("db/migrations/0001_init.sql"));
+  await client.exec(await readSql("db/migrations/0002_triage.sql"));
     const divisions = await db.select().from(schema.divisions);
     assert.equal(divisions.length, 4);
   });
