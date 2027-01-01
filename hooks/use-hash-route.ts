@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { HashId, HashScope } from "@/config/navigation";
-import { hashHref, resolveHash } from "@/lib/hash-routing";
+import { cleanHashUrl, normalizePathname, resolveHash } from "@/lib/hash-routing";
 
 interface UseHashRouteResult<S extends HashScope> {
   activeHash: HashId<S>;
@@ -41,6 +41,20 @@ export function useHashRoute<S extends HashScope>(
 
   const activeHash = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
+  // Normalisasi defensif: bila URL datang dengan trailing slash berlebih
+  // (mis. "/admin/////#tiket" dari bookmark/tautan lama), bersihkan di
+  // tempat tanpa reload dan tanpa menambah entri history.
+  useEffect(() => {
+    const { pathname, search, hash } = window.location;
+    if (normalizePathname(pathname) !== pathname) {
+      window.history.replaceState(
+        null,
+        "",
+        cleanHashUrl(pathname, search, hash),
+      );
+    }
+  }, []);
+
   const selectHash = useCallback(
     (hash: HashId<S>) => {
       const next = resolveHash(scope, hash, fallback);
@@ -48,7 +62,7 @@ export function useHashRoute<S extends HashScope>(
         window.history.pushState(
           null,
           "",
-          `${window.location.pathname}${window.location.search}${hashHref("", next)}`,
+          cleanHashUrl(window.location.pathname, window.location.search, next),
         );
         window.dispatchEvent(new Event(HASH_SELECT_EVENT));
       }

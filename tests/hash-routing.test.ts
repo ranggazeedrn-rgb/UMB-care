@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { DEFAULT_HASH, HASH_SECTIONS } from "@/config/navigation";
 import {
+  cleanHashUrl,
   hashHref,
+  normalizePathname,
   isHashId,
   normalizeHash,
   resolveHash,
@@ -74,5 +76,37 @@ describe("hashHref", () => {
     assert.equal(hashHref("/teknisi", "#selesai"), "/teknisi#selesai");
     assert.equal(hashHref("/admin", ""), "/admin");
     assert.equal(hashHref("cek-tiket/UMBC-2027-0001", "timeline"), "/cek-tiket/UMBC-2027-0001#timeline");
+  });
+});
+
+describe("normalizePathname", () => {
+  it("meringkas slash berulang dan membuang trailing slash", () => {
+    assert.equal(normalizePathname("/admin/////"), "/admin");
+    assert.equal(normalizePathname("/admin/"), "/admin");
+    assert.equal(normalizePathname("//teknisi//"), "/teknisi");
+    assert.equal(normalizePathname("/"), "/");
+    assert.equal(normalizePathname("admin"), "/admin");
+  });
+});
+
+describe("cleanHashUrl (regresi bug /admin/////)", () => {
+  it("menghasilkan URL tab yang bersih dari pathname rusak", () => {
+    assert.equal(cleanHashUrl("/admin/////", "", "tiket"), "/admin#tiket");
+    assert.equal(cleanHashUrl("/admin/", "", "#ringkasan"), "/admin#ringkasan");
+    assert.equal(cleanHashUrl("/admin", "", "qr-generator"), "/admin#qr-generator");
+    assert.equal(cleanHashUrl("/teknisi//", "", "selesai"), "/teknisi#selesai");
+    assert.equal(cleanHashUrl("/", "", "faq"), "/#faq");
+  });
+
+  it("mempertahankan query string", () => {
+    assert.equal(
+      cleanHashUrl("/admin///", "?dari=qr", "tiket"),
+      "/admin?dari=qr#tiket",
+    );
+  });
+
+  it("hashHref pathname kosong tidak menyisipkan slash", () => {
+    assert.equal(hashHref("", "tiket"), "#tiket");
+    assert.equal(hashHref("/admin/////", "tiket"), "/admin#tiket");
   });
 });
