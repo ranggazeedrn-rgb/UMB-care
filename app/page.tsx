@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -71,6 +72,25 @@ const FAQ = [
 
 const BRACKET_TAGS = ["[ IT & LAB ]", "[ JARINGAN ]", "[ SARPRAS ]", "[ KEBERSIHAN ]"] as const;
 
+const DIVISION_IMAGES: Record<string, { src: string; alt: string }> = {
+  "IT & Lab Komputer": {
+    src: "/categories/it-lab.jpg",
+    alt: "Keyboard PC lab berwarna gelap dengan aksen cahaya emerald",
+  },
+  "Jaringan & Wi-Fi": {
+    src: "/categories/jaringan.jpg",
+    alt: "Kabel LAN terpasang pada switch jaringan dengan lampu indikator hijau",
+  },
+  "Sarana & Prasarana": {
+    src: "/categories/sarpras.jpg",
+    alt: "Plafon dan lampu linear ruangan kampus berwarna gelap",
+  },
+  "Kebersihan & Sanitasi": {
+    src: "/categories/kebersihan.jpg",
+    alt: "Wastafel toilet kampus berwarna gelap dengan keran chrome",
+  },
+};
+
 function SectionHeading({
   label,
   core,
@@ -98,50 +118,66 @@ function SectionHeading({
 
 export default function Home() {
   return (
-    <>
+    <div className="relative flex flex-1 flex-col">
+      {/* Foto hero mulai dari top:0 di belakang navbar transparan. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] select-none overflow-hidden"
+      >
+        <Image
+          src="/hero-bg.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-top opacity-85"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#09090B]/70 via-[#09090B]/25 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#09090B]/40 to-[#09090B]" />
+      </div>
       <SiteHeader />
       <main className="flex-1">
         <section className="hero-glow relative overflow-hidden border-b border-white/[0.08]">
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 pb-16 pt-14 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-end lg:gap-14 lg:px-8 lg:pb-20 lg:pt-20">
             <div>
-              <p className="micro-label flex items-center gap-2 text-muted-foreground">
+              <p className="micro-label flex items-center gap-2 text-zinc-300">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-umb-emerald" />
                 Universitas Mayasari Bakti
               </p>
-              <h1 className="mt-5 text-4xl font-semibold leading-[1.02] tracking-[-0.035em] md:text-6xl">
+              <h1 className="mt-5 text-4xl font-semibold leading-[1.02] tracking-[-0.035em] text-[#FAFAFA] md:text-6xl">
                 Fasilitas rusak,
                 <br />
-                lapor di sini.{" "}
-                <span className="text-heading-dim">Kami catat sampai selesai.</span>
+                lapor di sini.
               </h1>
-              <ul aria-label="Kategori layanan" className="mt-7 flex flex-wrap gap-x-6 gap-y-2">
+              <ul
+                aria-label="Kategori layanan"
+                className="mt-7 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3"
+              >
                 {BRACKET_TAGS.map((tag) => (
                   <li key={tag}>
                     <Link
                       href="/#kategori"
-                      className="micro-label flex min-h-11 items-center text-muted-foreground transition-colors hover:text-foreground"
+                      className="micro-label flex min-h-11 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-center text-zinc-300 backdrop-blur-sm transition-colors hover:text-foreground sm:justify-start"
                     >
                       {tag}
                     </Link>
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
-                UMB-Care mencatat kerusakan PC lab, jaringan, sarana prasarana,
-                dan kebersihan kampus dalam satu antrean yang jelas penanggung
-                jawabnya, bukan tercecer di grup chat. Tanpa login: pindai QR
-                di ruangan atau PC, atau isi form secara manual.
+              <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-zinc-300">
+                Lapor kerusakan PC lab, Wi-Fi, sarpras, atau kebersihan tanpa
+                login. Pindai QR di ruangan atau isi form manual.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
                 <Link
                   href={ROUTES.report}
-                  className="flex min-h-12 items-center justify-center rounded-sm bg-primary px-6 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                  className="flex h-12 items-center justify-center rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
                 >
                   Buat laporan
                 </Link>
                 <Link
                   href="/#cek-tiket"
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/[0.03] px-6 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.06]"
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.03] px-6 text-sm font-medium text-foreground backdrop-blur-sm transition-colors hover:bg-white/[0.06]"
                 >
                   Cek status tiket
                   <ArrowRight aria-hidden className="h-4 w-4" />
@@ -149,7 +185,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="glass-panel rounded-md p-5 sm:p-6">
+            <div className="rounded-2xl border border-white/[0.10] bg-white/[0.035] p-5 shadow-[0_18px_50px_rgb(0_0_0/0.35)] backdrop-blur-md sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="micro-label text-muted-foreground">[ Contoh tiket ]</p>
                 <StatusBadge status="DIPROSES" />
@@ -189,37 +225,60 @@ export default function Home() {
           <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
             <SectionHeading
               label="[ Kategori ]"
-              core="Kategori layanan"
-              dim="dengan penanggung jawab yang jelas."
+              core="Kategori layanan,"
+              dim="kami catat sampai selesai."
               body="Setiap kategori terhubung ke satu divisi penanggung jawab. Saat kamu memilih kategori di form, laporan otomatis diarahkan ke divisi tersebut dengan prioritas awalnya."
             />
-            <div className="mt-10 lg:ml-[13.5rem]">
-              {SERVICE_DIVISIONS.map((division) => (
-                <div
-                  key={division.name}
-                  className="grid gap-4 border-t border-white/[0.08] py-7 last:border-b lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-12"
-                >
-                  <div>
-                    <h3 className="text-xl font-semibold tracking-[-0.025em]">
-                      {division.name}
-                    </h3>
-                    <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-                      {division.description}
-                    </p>
-                  </div>
-                  <ul>
-                    {division.categories.map((category) => (
-                      <li
-                        key={category.name}
-                        className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] py-3 last:border-b-0"
-                      >
-                        <span className="text-[15px] font-medium">{category.name}</span>
-                        <PriorityBadge priority={category.defaultPriority} />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+            <div className="mt-10 grid gap-5 sm:grid-cols-2">
+              {SERVICE_DIVISIONS.map((division) => {
+                const image = DIVISION_IMAGES[division.name];
+                return (
+                  <article
+                    key={division.name}
+                    className="group overflow-hidden rounded-2xl border border-white/[0.10] bg-white/[0.035] backdrop-blur-md"
+                  >
+                    {image ? (
+                      <div className="relative aspect-video overflow-hidden">
+                        <Image
+                          src={image.src}
+                          alt={image.alt}
+                          fill
+                          sizes="(min-width: 1024px) 544px, (min-width: 640px) 50vw, 100vw"
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div
+                          aria-hidden
+                          className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/60 to-transparent"
+                        />
+                        <h3 className="absolute inset-x-0 bottom-0 p-5 text-xl font-semibold tracking-[-0.025em] text-[#FAFAFA]">
+                          {division.name}
+                        </h3>
+                      </div>
+                    ) : null}
+                    <div className="p-5">
+                      {!image ? (
+                        <h3 className="text-xl font-semibold tracking-[-0.025em]">
+                          {division.name}
+                        </h3>
+                      ) : null}
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {division.description}
+                      </p>
+                      <ul className="mt-3">
+                        {division.categories.map((category) => (
+                          <li
+                            key={category.name}
+                            className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] py-3 last:border-b-0 last:pb-0"
+                          >
+                            <span className="text-[15px] font-medium">{category.name}</span>
+                            <PriorityBadge priority={category.defaultPriority} />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -265,7 +324,7 @@ export default function Home() {
               dim="tanpa login, cukup kode tiketmu."
               body="Masukkan kode tiket yang kamu terima setelah melapor. Halaman detail menampilkan lokasi, divisi penanggung jawab, dan riwayat perubahan statusnya."
             />
-            <div className="glass-panel mt-10 rounded-md p-5 sm:p-6 lg:ml-[13.5rem] lg:max-w-xl">
+            <div className="glass-panel mt-10 rounded-2xl p-5 sm:p-6 lg:ml-[13.5rem] lg:max-w-xl">
               <CheckTicketForm />
             </div>
           </div>
@@ -299,6 +358,6 @@ export default function Home() {
         </section>
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -24,21 +25,29 @@ function useActiveHash(): string {
 }
 
 /*
- * Navbar kaca gelap tipis sesuai DESIGN.md branch design/umb-emerald
- * (dark-only, tanpa toggle tema). Logo U monokrom beraksen emerald tipis,
- * menu aktif ditandai titik emerald kecil.
+ * Navbar transparan di atas hero-bg, berubah lembut menjadi kaca gelap
+ * saat halaman di-scroll (DESIGN.md branch design/umb-emerald, dark-only).
+ * Logo horizontal putih + centang emerald, menu aktif ber-dot emerald.
  */
 export function SiteHeader() {
   const pathname = usePathname();
   const activeHash = useActiveHash();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
 
   const isActive = (href: string) =>
     pathname === "/" && activeHash === (href.split("#")[1] ?? "");
 
   const navLinkClass = (href: string) =>
     cn(
-      "flex min-h-11 items-center gap-2 rounded-sm px-3 text-sm font-medium transition-colors hover:text-foreground",
+      "flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors hover:text-foreground",
       isActive(href) ? "text-foreground" : "text-muted-foreground",
     );
 
@@ -48,22 +57,26 @@ export function SiteHeader() {
     ) : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#09090B]/70 backdrop-blur-md">
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b border-white/[0.06] backdrop-blur-md transition-colors duration-300",
+        scrolled || menuOpen ? "bg-[#09090B]/80" : "bg-transparent",
+      )}
+    >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 sm:px-6 lg:px-8">
         <Link
           href={ROUTES.home}
-          className="flex min-h-11 items-center gap-2.5 rounded-sm pr-2"
+          className="flex min-h-11 items-center rounded-xl pr-2"
           aria-label="UMB-Care, kembali ke beranda"
         >
-          <span
-            aria-hidden
-            className="flex h-8 w-8 items-center justify-center rounded-sm border border-umb-emerald/60 bg-white/[0.03] text-base font-semibold text-foreground"
-          >
-            U
-          </span>
-          <span className="text-base font-semibold leading-none tracking-tight">
-            UMB-Care
-          </span>
+          <Image
+            src="/logo-horizontal.png"
+            alt="UMB-Care"
+            width={1010}
+            height={220}
+            priority
+            className="h-7 w-auto object-contain"
+          />
         </Link>
 
         <nav aria-label="Navigasi utama" className="ml-4 hidden items-center gap-1 lg:flex">
@@ -84,7 +97,7 @@ export function SiteHeader() {
           <Link
             href={ROUTES.report}
             className={cn(
-              "hidden min-h-11 items-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:flex",
+              "hidden min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:flex",
               pathname === ROUTES.report &&
                 "ring-2 ring-umb-emerald ring-offset-2 ring-offset-background",
             )}
@@ -96,7 +109,7 @@ export function SiteHeader() {
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
             aria-controls="menu-utama"
-            className="flex min-h-11 items-center gap-2 rounded-sm border border-white/20 bg-white/[0.03] px-3 text-sm font-medium text-foreground lg:hidden"
+            className="flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/[0.03] px-3 text-sm font-medium text-foreground lg:hidden"
           >
             {menuOpen ? (
               <X aria-hidden className="h-5 w-5" />
@@ -132,7 +145,7 @@ export function SiteHeader() {
               <Link
                 href={ROUTES.report}
                 onClick={() => setMenuOpen(false)}
-                className="flex min-h-11 items-center justify-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground"
+                className="flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
               >
                 Buat laporan
               </Link>
