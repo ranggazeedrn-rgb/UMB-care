@@ -40,7 +40,7 @@ function CopyCodeButton({ code }: { code: string }) {
       <button
         type="button"
         onClick={copy}
-        className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
+        className="flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
       >
         {state === "copied" ? (
           <Check aria-hidden className="h-4 w-4" />
@@ -102,7 +102,7 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
           <img
             src={ticket.photoUrl}
             alt="Foto bukti laporan"
-            className="max-h-[32rem] w-full rounded-md border border-border object-contain"
+            className="max-h-[32rem] w-full rounded-2xl border border-border object-contain"
           />
           <figcaption className="mt-2 text-sm text-muted-foreground">
             Foto bukti dari pelapor.
@@ -110,7 +110,7 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
         </figure>
       ) : null}
       {ticket.resolutionNote || ticket.resolutionPhotoUrl ? (
-        <div className="mt-8 rounded-md border border-border bg-card p-5 text-card-foreground">
+        <div className="mt-8 rounded-2xl border border-border bg-card p-5 text-card-foreground">
           <h3 className="text-xl font-semibold">Hasil perbaikan</h3>
           {ticket.resolutionNote ? (
             <p className="mt-2 whitespace-pre-wrap leading-relaxed text-muted-foreground">
@@ -122,7 +122,7 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
             <img
               src={ticket.resolutionPhotoUrl}
               alt="Foto hasil perbaikan"
-              className="mt-4 max-h-[32rem] w-full rounded-md border border-border object-contain"
+              className="mt-4 max-h-[32rem] w-full rounded-2xl border border-border object-contain"
             />
           ) : null}
         </div>
@@ -273,7 +273,7 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
                 setRating(value);
                 setError(null);
               }}
-              className="flex h-12 w-12 items-center justify-center rounded-md transition-colors hover:bg-accent"
+              className="flex h-12 w-12 items-center justify-center rounded-xl transition-colors hover:bg-accent"
             >
               <Star
                 aria-hidden
@@ -297,7 +297,7 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
           rows={4}
           maxLength={1000}
           placeholder="Contoh: PC sudah menyala normal, terima kasih."
-          className="mt-2 w-full rounded-md border border-input bg-background px-3 py-3 text-base text-foreground placeholder:text-muted-foreground"
+          className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-3 text-base text-foreground placeholder:text-muted-foreground"
         />
       </div>
       {error ? (
@@ -308,7 +308,7 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
       <button
         type="submit"
         disabled={submitting}
-        className="mt-6 min-h-12 rounded-sm bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-6 min-h-12 rounded-xl bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {submitting ? "Mengirim umpan balik..." : "Kirim umpan balik"}
       </button>
@@ -355,7 +355,7 @@ export function TicketDetail({ ticket }: { ticket: PublicTicket }) {
               aria-controls={`panel-${section.id}`}
               onClick={() => selectHash(section.id)}
               className={cn(
-                "flex min-h-12 shrink-0 items-center rounded-t-md px-4 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
+                "flex min-h-12 shrink-0 items-center rounded-t-xl px-4 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
                 active
                   ? "font-semibold text-foreground underline decoration-umb-emerald decoration-2 underline-offset-8"
                   : "text-muted-foreground",

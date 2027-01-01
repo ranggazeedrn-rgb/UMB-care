@@ -11,7 +11,7 @@ export function QrLabel({ label }: { label: QrLabelData }) {
   return (
     <figure
       data-qr-print
-      className="qr-print flex flex-col items-center gap-3 rounded-md border border-border p-5 text-center"
+      className="qr-print flex flex-col items-center gap-3 rounded-2xl border border-border p-5 text-center"
     >
       <QRCodeSVG
         value={label.url}
@@ -45,7 +45,7 @@ export function PrintLabelsButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="min-h-12 rounded-sm bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 print:hidden"
+      className="min-h-12 rounded-xl bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 print:hidden"
     >
       Cetak label
     </button>

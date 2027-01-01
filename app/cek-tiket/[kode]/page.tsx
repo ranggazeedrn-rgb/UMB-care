@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { CheckTicketForm } from "@/components/check-ticket-form";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
@@ -27,11 +28,19 @@ export async function generateMetadata({
 function NotFound({ code }: { code: string }) {
   const parsed = parseTicketCode(code);
   return (
-    <div className="rounded-md border border-border bg-card p-6 text-card-foreground sm:p-8">
-      <h1 className="text-3xl font-semibold leading-tight">
+    <div className="rounded-2xl border border-border bg-card p-6 text-center text-card-foreground sm:p-8">
+      <Image
+        src="/empty-state.jpg"
+        alt=""
+        width={800}
+        height={800}
+        sizes="160px"
+        className="mx-auto h-40 w-40 rounded-2xl object-contain opacity-90 mix-blend-lighten"
+      />
+      <h1 className="mt-4 text-3xl font-semibold leading-tight">
         {parsed ? "Tiket tidak ditemukan" : "Format kode tiket belum tepat"}
       </h1>
-      <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">
+      <p className="mx-auto mt-3 max-w-xl leading-relaxed text-muted-foreground">
         {parsed ? (
           <>
             Tidak ada tiket dengan kode{" "}
@@ -43,7 +52,7 @@ function NotFound({ code }: { code: string }) {
           "Kode tiket berformat UMBC-2027-0012. Periksa lagi kode yang kamu terima setelah melapor."
         )}
       </p>
-      <div className="mt-8 max-w-xl">
+      <div className="mx-auto mt-8 max-w-xl text-left">
         <CheckTicketForm idPrefix="cek-ulang" />
       </div>
       <p className="mt-6 text-sm text-muted-foreground">

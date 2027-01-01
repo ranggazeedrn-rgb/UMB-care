@@ -43,11 +43,11 @@ export function CheckTicketForm({ idPrefix = "cek" }: { idPrefix?: string }) {
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="ticket-code min-h-12 flex-1 rounded-md border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground"
+          className="ticket-code min-h-12 flex-1 rounded-xl border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground"
         />
         <button
           type="submit"
-          className="min-h-12 rounded-sm bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          className="min-h-12 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Cek status tiket
         </button>

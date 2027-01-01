@@ -22,7 +22,7 @@ interface CreatedReportResponse {
 }
 
 const inputClass =
-  "min-h-12 w-full rounded-md border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground";
+  "min-h-12 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground";
 const labelClass = "text-sm font-semibold";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -139,7 +139,7 @@ export function ReportForm({
 
   if (created) {
     return (
-      <div className="rounded-md border border-border bg-card p-6 text-card-foreground sm:p-8">
+      <div className="rounded-2xl border border-border bg-card p-6 text-card-foreground sm:p-8">
         <p className="flex items-center gap-2 font-semibold">
           <Check aria-hidden className="h-5 w-5" />
           Laporan terkirim
@@ -154,13 +154,13 @@ export function ReportForm({
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link
             href={ROUTES.ticketDetail(created.ticketCode)}
-            className="flex min-h-12 items-center justify-center rounded-sm bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            className="flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
             Cek status tiket
           </Link>
           <Link
             href={ROUTES.home}
-            className="flex min-h-12 items-center justify-center rounded-sm border border-white/20 bg-white/[0.03] px-6 font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="flex min-h-12 items-center justify-center rounded-xl border border-white/20 bg-white/[0.03] px-6 font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             Kembali ke beranda
           </Link>
@@ -174,7 +174,7 @@ export function ReportForm({
       {prefill.notice ? (
         <p
           role="status"
-          className="flex gap-3 rounded-md border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground"
+          className="flex gap-3 rounded-2xl border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground"
         >
           <CircleAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
           {prefill.notice}
@@ -183,7 +183,7 @@ export function ReportForm({
       {(prefill.assetId || prefill.roomId) && !prefill.notice ? (
         <p
           role="status"
-          className="rounded-md border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground"
+          className="rounded-2xl border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground"
         >
           Lokasi terisi otomatis dari QR
           {selectedAsset ? (
@@ -205,7 +205,7 @@ export function ReportForm({
       {errors.form ? (
         <p
           role="alert"
-          className="flex gap-3 rounded-md border border-destructive p-4 text-sm font-semibold leading-relaxed text-destructive"
+          className="flex gap-3 rounded-2xl border border-destructive p-4 text-sm font-semibold leading-relaxed text-destructive"
         >
           <CircleAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
           {errors.form}
@@ -326,7 +326,7 @@ export function ReportForm({
           </select>
           <FieldError id="kategori-error" message={errors.categoryId} />
           {selectedCategory ? (
-            <p role="status" className="mt-3 rounded-md bg-muted p-3 text-sm leading-relaxed">
+            <p role="status" className="mt-3 rounded-2xl bg-muted p-3 text-sm leading-relaxed">
               Laporan diarahkan ke divisi{" "}
               <strong>{selectedCategory.divisionName}</strong> dengan prioritas
               awal{" "}
@@ -365,7 +365,7 @@ export function ReportForm({
             maxLength={2000}
             aria-invalid={errors.description ? true : undefined}
             aria-describedby={errors.description ? "deskripsi-error" : undefined}
-            className="mt-2 w-full rounded-md border border-input bg-background px-3 py-3 text-base text-foreground placeholder:text-muted-foreground"
+            className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-3 text-base text-foreground placeholder:text-muted-foreground"
           />
           <FieldError id="deskripsi-error" message={errors.description} />
         </div>
@@ -395,7 +395,7 @@ export function ReportForm({
             }}
             aria-invalid={errors.photo ? true : undefined}
             aria-describedby={errors.photo ? "foto-error" : "foto-bantuan"}
-            className="mt-2 flex min-h-12 w-full items-center rounded-md border border-input bg-background px-3 py-2 text-base file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:font-semibold file:text-secondary-foreground"
+            className="mt-2 flex min-h-12 w-full items-center rounded-xl border border-input bg-background px-3 py-2 text-base file:mr-3 file:min-h-10 file:rounded-xl file:border-0 file:bg-secondary file:px-3 file:font-semibold file:text-secondary-foreground"
           />
           {errors.photo ? (
             <FieldError id="foto-error" message={errors.photo} />
@@ -419,7 +419,7 @@ export function ReportForm({
                 const input = document.getElementById("foto") as HTMLInputElement | null;
                 if (input) input.value = "";
               }}
-              className="mt-2 flex min-h-11 items-center rounded-md px-2 text-sm font-semibold underline underline-offset-4"
+              className="mt-2 flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold underline underline-offset-4"
             >
               Hapus foto {photo.name}
             </button>
@@ -475,7 +475,7 @@ export function ReportForm({
       <button
         type="submit"
         disabled={submitting}
-        className="min-h-12 w-full rounded-sm bg-primary px-6 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="min-h-12 w-full rounded-xl bg-primary px-6 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
         {submitting ? "Mengirim laporan..." : "Kirim laporan"}
       </button>
