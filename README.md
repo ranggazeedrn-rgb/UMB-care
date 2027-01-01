@@ -4,9 +4,10 @@ Helpdesk dan pelaporan fasilitas kampus Universitas Mayasari Bakti.
 Acuan produk ada di `PRD & Skema Database UMB-Care.md`, arah visual di
 `DESIGN.md`, dan istilah domain di `GLOSSARY.md`.
 
-Status: fondasi Phase 1 (design token, skema database, seed, routing hash,
-helper kode tiket). Halaman landing, buat laporan, dan cek tiket dibangun
-pada tahap berikutnya.
+Status: Phase 2 (landing dengan hash routing, form laporan `/lapor` dengan
+prefill QR dan auto-routing kategori ke divisi, cek tiket
+`/cek-tiket/[kode]` dengan tab detail/timeline/umpan balik, dan label QR
+siap cetak di `/qr`). Workspace teknisi dan dashboard admin belum dibangun.
 
 ## Menjalankan lokal
 
@@ -15,8 +16,9 @@ npm install
 npm run dev
 ```
 
-Buka http://localhost:3000. Build dan halaman fondasi tidak membutuhkan
-database.
+Buka http://localhost:3000. Build dan landing tidak membutuhkan database;
+tanpa `DATABASE_URL`, form laporan dan cek tiket menampilkan keadaan belum
+tersedia secara jujur.
 
 ## Database
 
@@ -34,6 +36,18 @@ npm run db:studio
 aset) dan aman dijalankan ulang tanpa menimpa data yang sudah ada. Akun
 demo berpassword tetap hanya ada di `db/seed-demo.sql`; jangan jalankan
 seed demo ke database produksi.
+
+## Foto bukti dan label QR
+
+Foto bukti diunggah ke Supabase Storage bila `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, dan `SUPABASE_STORAGE_BUCKET` terisi (lihat
+`.env.example`). Bucket harus bisa dibaca publik dan tidak menerima upload
+anonim langsung. Tanpa konfigurasi itu, laporan dengan foto ditolak dengan
+pesan jelas dan laporan tanpa foto tetap bisa dikirim.
+
+Label QR ruangan dan aset ada di `/qr`, siap cetak di latar putih. Tetapkan
+`NEXT_PUBLIC_APP_URL` ke domain resmi sebelum mencetak stiker permanen agar
+QR tidak mengarah ke alamat sementara.
 
 Skema SQL di `db/migrations/` adalah sumber kebenaran migrasi dan schema
 Drizzle di `db/schema/` mencerminkannya untuk query bertipe. Jurnal
