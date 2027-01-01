@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   check,
   index,
+  integer,
   pgTable,
   smallint,
   text,
@@ -58,6 +59,8 @@ export const tickets = pgTable(
     photoUrl: text("photo_url"),
     priority: ticketPriorityEnum("priority").notNull().default("SEDANG"),
     status: ticketStatusEnum("status").notNull().default("MENUNGGU"),
+    // 1 = pelapor awal; naik lewat "+1 terdampak" (migrasi 0003).
+    affectedCount: integer("affected_count").notNull().default(1),
 
     // Hasil triage anti-iseng (lib/triage.ts); nullable agar tiket lama
     // dan tiket sebelum migrasi 0002 tetap sah. Hanya label + alasan +
@@ -91,6 +94,7 @@ export const tickets = pgTable(
     index("idx_tickets_triage").on(table.triageStatus),
     index("idx_tickets_assigned_to").on(table.assignedTo),
     check("tickets_rating_check", sql`${table.rating} BETWEEN 1 AND 5`),
+    check("tickets_affected_count_check", sql`${table.affectedCount} >= 1`),
   ],
 );
 

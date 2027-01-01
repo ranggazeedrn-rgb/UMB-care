@@ -43,6 +43,7 @@ export interface Room {
   floor: number;
   roomType: RoomType;
   qrCodeSlug: string;
+  isActive: boolean;
   createdAt: Date;
 }
 
@@ -55,6 +56,7 @@ export interface Asset {
   specs: string | null;
   qrCodeSlug: string;
   status: AssetStatus;
+  isActive: boolean;
   createdAt: Date;
 }
 
@@ -82,6 +84,7 @@ export interface Ticket {
   photoUrl: string | null;
   priority: TicketPriority;
   status: TicketStatus;
+  affectedCount: number;
   triageStatus: TriageStatus | null;
   triageReason: string | null;
   triageSuggestedPriority: TicketPriority | null;
