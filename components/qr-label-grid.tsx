@@ -63,10 +63,10 @@ export function QrLabelGrid({
         <PrintLabelsButton />
       </div>
       {!configuredOrigin ? (
-        <p className="mt-4 rounded-lg border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground print:hidden">
+        <p className="mt-4 rounded-md border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground print:hidden">
           URL pada QR memakai alamat halaman ini saat dibuka. Sebelum mencetak
           untuk ditempel permanen, admin sebaiknya menetapkan{" "}
-          <span className="ticket-code font-bold">NEXT_PUBLIC_APP_URL</span> ke
+          <span className="ticket-code font-semibold">NEXT_PUBLIC_APP_URL</span> ke
           domain resmi UMB-Care agar stiker tidak mengarah ke alamat sementara.
         </p>
       ) : null}

@@ -72,7 +72,7 @@ const FAQ = [
 function SectionHeading({ title, body }: { title: string; body: string }) {
   return (
     <div className="max-w-2xl">
-      <h2 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 className="text-3xl font-semibold leading-tight sm:text-4xl">
         {title}
       </h2>
       <p className="mt-3 text-base leading-relaxed text-muted-foreground">{body}</p>
@@ -88,10 +88,10 @@ export default function Home() {
         <section className="overflow-hidden border-b border-border">
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:py-20">
             <div>
-              <p className="ticket-code text-sm font-bold text-muted-foreground">
+              <p className="ticket-code text-sm font-semibold text-muted-foreground">
                 Universitas Mayasari Bakti
               </p>
-              <h1 className="mt-4 font-display text-5xl font-bold leading-[0.98] sm:text-6xl lg:text-7xl">
+              <h1 className="mt-4 text-5xl font-semibold leading-[0.98] sm:text-6xl lg:text-7xl">
                 Fasilitas rusak, lapor di sini.
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -102,13 +102,13 @@ export default function Home() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href={ROUTES.report}
-                  className="flex min-h-12 items-center justify-center rounded-md bg-signal px-6 text-base font-bold text-signal-foreground transition-opacity hover:opacity-90"
+                  className="flex min-h-12 items-center justify-center rounded-md bg-primary px-6 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90"
                 >
                   Buat laporan
                 </Link>
                 <Link
                   href="/#cek-tiket"
-                  className="flex min-h-12 items-center justify-center rounded-md border border-border px-6 text-base font-bold transition-colors hover:bg-accent hover:text-accent-foreground"
+                  className="flex min-h-12 items-center justify-center rounded-md border border-border px-6 text-base font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
                 >
                   Cek status tiket
                 </Link>
@@ -121,34 +121,34 @@ export default function Home() {
             <div className="relative">
               <p
                 aria-hidden
-                className="pointer-events-none absolute -top-10 right-0 select-none font-display text-8xl font-bold leading-none text-muted-foreground opacity-15 sm:text-9xl"
+                className="pointer-events-none absolute -top-10 right-0 select-none text-8xl font-semibold leading-none text-muted-foreground opacity-15 sm:text-9xl"
               >
                 PC 14
               </p>
-              <div className="glass-panel relative rounded-lg p-5 sm:p-6">
+              <div className="glass-panel relative rounded-md p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm font-bold">Contoh tiket</p>
+                  <p className="text-sm font-semibold">Contoh tiket</p>
                   <StatusBadge status="DIPROSES" />
                 </div>
-                <p className="ticket-code mt-5 text-2xl font-bold sm:text-3xl">
+                <p className="ticket-code mt-5 text-2xl font-semibold sm:text-3xl">
                   UMBC-2027-0012
                 </p>
                 <dl className="mt-5 space-y-3 border-t border-border pt-5 text-sm">
                   <div className="flex flex-wrap justify-between gap-2">
                     <dt className="text-muted-foreground">Lokasi</dt>
-                    <dd className="font-bold">Lab Komputer 1, Gedung A</dd>
+                    <dd className="font-semibold">Lab Komputer 1, Gedung A</dd>
                   </div>
                   <div className="flex flex-wrap justify-between gap-2">
                     <dt className="text-muted-foreground">Aset</dt>
-                    <dd className="ticket-code font-bold">LAB1-PC-14</dd>
+                    <dd className="ticket-code font-semibold">LAB1-PC-14</dd>
                   </div>
                   <div className="flex flex-wrap justify-between gap-2">
                     <dt className="text-muted-foreground">Kategori</dt>
-                    <dd className="font-bold">Hardware PC / Monitor</dd>
+                    <dd className="font-semibold">Hardware PC / Monitor</dd>
                   </div>
                   <div className="flex flex-wrap justify-between gap-2">
                     <dt className="text-muted-foreground">Divisi</dt>
-                    <dd className="font-bold">IT &amp; Lab Komputer</dd>
+                    <dd className="font-semibold">IT &amp; Lab Komputer</dd>
                   </div>
                 </dl>
                 <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -175,7 +175,7 @@ export default function Home() {
                   className="grid gap-4 border-t border-border py-7 last:border-b lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-12"
                 >
                   <div>
-                    <h3 className="font-display text-2xl font-bold leading-tight">
+                    <h3 className="text-2xl font-semibold leading-tight">
                       {division.name}
                     </h3>
                     <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
@@ -188,7 +188,7 @@ export default function Home() {
                         key={category.name}
                         className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-3 last:border-b-0"
                       >
-                        <span className="font-bold">{category.name}</span>
+                        <span className="font-semibold">{category.name}</span>
                         <span className="text-sm text-muted-foreground">
                           Prioritas awal{" "}
                           {TICKET_PRIORITY_LABELS[category.defaultPriority].toLowerCase()}
@@ -216,12 +216,12 @@ export default function Home() {
                 >
                   <span
                     aria-hidden
-                    className="ticket-code absolute -left-px top-0 -translate-x-1/2 bg-background py-1 pr-2 text-sm font-bold text-muted-foreground lg:left-0 lg:-translate-y-1/2 lg:translate-x-0 lg:pr-3"
+                    className="ticket-code absolute -left-px top-0 -translate-x-1/2 bg-background py-1 pr-2 text-sm font-semibold text-muted-foreground lg:left-0 lg:-translate-y-1/2 lg:translate-x-0 lg:pr-3"
                   >
                     {index + 1}
                   </span>
                   <step.icon aria-hidden className="h-6 w-6" />
-                  <h3 className="mt-3 font-display text-xl font-bold leading-tight">
+                  <h3 className="mt-3 text-xl font-semibold leading-tight">
                     {step.title}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -239,7 +239,7 @@ export default function Home() {
               title="Cek status tiket"
               body="Masukkan kode tiket yang kamu terima setelah melapor. Halaman detail menampilkan lokasi, divisi penanggung jawab, dan riwayat perubahan statusnya."
             />
-            <div className="rounded-lg border border-border bg-card p-5 text-card-foreground sm:p-6">
+            <div className="rounded-md border border-border bg-card p-5 text-card-foreground sm:p-6">
               <CheckTicketForm />
             </div>
           </div>
@@ -254,7 +254,7 @@ export default function Home() {
             <div className="mt-10 max-w-3xl">
               {FAQ.map((item) => (
                 <details key={item.question} className="group border-t border-border last:border-b">
-                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-bold marker:hidden [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
                     {item.question}
                     <ChevronDown
                       aria-hidden

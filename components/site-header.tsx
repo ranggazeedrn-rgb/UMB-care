@@ -71,7 +71,7 @@ export function SiteHeader() {
     return cn(
       "flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
       active
-        ? "font-bold text-foreground underline decoration-signal decoration-2 underline-offset-8"
+        ? "font-semibold text-foreground underline decoration-umb-emerald decoration-2 underline-offset-8"
         : "text-muted-foreground",
     );
   };
@@ -86,11 +86,11 @@ export function SiteHeader() {
         >
           <span
             aria-hidden
-            className="flex h-8 w-8 items-center justify-center rounded-md bg-signal font-display text-base font-bold text-signal-foreground"
+            className="flex h-8 w-8 items-center justify-center rounded-md bg-umb-emerald text-base font-semibold text-primary-foreground"
           >
             U
           </span>
-          <span className="font-display text-lg font-bold leading-none">
+          <span className="text-lg font-semibold leading-none">
             UMB-Care
           </span>
         </Link>
@@ -117,8 +117,8 @@ export function SiteHeader() {
           <Link
             href={ROUTES.report}
             className={cn(
-              "hidden min-h-11 items-center rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90 sm:flex",
-              pathname === ROUTES.report && "ring-2 ring-signal ring-offset-2 ring-offset-background",
+              "hidden min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:flex",
+              pathname === ROUTES.report && "ring-2 ring-umb-emerald ring-offset-2 ring-offset-background",
             )}
           >
             Buat laporan
@@ -128,7 +128,7 @@ export function SiteHeader() {
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
             aria-controls="menu-utama"
-            className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm font-bold lg:hidden"
+            className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold lg:hidden"
           >
             {menuOpen ? (
               <X aria-hidden className="h-5 w-5" />
@@ -158,7 +158,7 @@ export function SiteHeader() {
               <Link
                 href={ROUTES.report}
                 onClick={() => setMenuOpen(false)}
-                className="flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground"
+                className="flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground"
               >
                 Buat laporan
               </Link>
@@ -175,7 +175,7 @@ export function SiteFooter() {
     <footer className="border-t border-border">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-muted-foreground sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
         <p>
-          <span className="font-display font-bold text-foreground">UMB-Care</span>
+          <span className="font-semibold text-foreground">UMB-Care</span>
           {" · "}Helpdesk fasilitas Universitas Mayasari Bakti
         </p>
         <nav aria-label="Navigasi bawah" className="flex flex-wrap gap-x-5 gap-y-2">

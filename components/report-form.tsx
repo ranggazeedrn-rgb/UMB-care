@@ -23,12 +23,12 @@ interface CreatedReportResponse {
 
 const inputClass =
   "min-h-12 w-full rounded-md border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground";
-const labelClass = "text-sm font-bold";
+const labelClass = "text-sm font-semibold";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-2 text-sm font-bold text-destructive">
+    <p id={id} role="alert" className="mt-2 text-sm font-semibold text-destructive">
       {message}
     </p>
   );
@@ -139,8 +139,8 @@ export function ReportForm({
 
   if (created) {
     return (
-      <div className="rounded-lg border border-border bg-card p-6 text-card-foreground sm:p-8">
-        <p className="flex items-center gap-2 font-bold">
+      <div className="rounded-md border border-border bg-card p-6 text-card-foreground sm:p-8">
+        <p className="flex items-center gap-2 font-semibold">
           <Check aria-hidden className="h-5 w-5" />
           Laporan terkirim
         </p>
@@ -148,19 +148,19 @@ export function ReportForm({
           Simpan kode tiket ini untuk memeriksa status perbaikan tanpa login.
           Laporanmu masuk antrean divisi {created.divisionName}.
         </p>
-        <p className="ticket-code mt-6 break-all text-3xl font-bold sm:text-4xl">
+        <p className="ticket-code mt-6 break-all text-3xl font-semibold sm:text-4xl">
           {created.ticketCode}
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link
             href={ROUTES.ticketDetail(created.ticketCode)}
-            className="flex min-h-12 items-center justify-center rounded-md bg-signal px-6 font-bold text-signal-foreground transition-opacity hover:opacity-90"
+            className="flex min-h-12 items-center justify-center rounded-md bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
             Cek status tiket
           </Link>
           <Link
             href={ROUTES.home}
-            className="flex min-h-12 items-center justify-center rounded-md border border-border px-6 font-bold transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="flex min-h-12 items-center justify-center rounded-md border border-border px-6 font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             Kembali ke beranda
           </Link>
@@ -174,7 +174,7 @@ export function ReportForm({
       {prefill.notice ? (
         <p
           role="status"
-          className="flex gap-3 rounded-lg border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground"
+          className="flex gap-3 rounded-md border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground"
         >
           <CircleAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
           {prefill.notice}
@@ -183,13 +183,13 @@ export function ReportForm({
       {(prefill.assetId || prefill.roomId) && !prefill.notice ? (
         <p
           role="status"
-          className="rounded-lg border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground"
+          className="rounded-md border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground"
         >
           Lokasi terisi otomatis dari QR
           {selectedAsset ? (
             <>
               {" "}
-              aset <span className="ticket-code font-bold">{selectedAsset.assetCode}</span>
+              aset <span className="ticket-code font-semibold">{selectedAsset.assetCode}</span>
             </>
           ) : null}
           {selectedRoom ? (
@@ -205,7 +205,7 @@ export function ReportForm({
       {errors.form ? (
         <p
           role="alert"
-          className="flex gap-3 rounded-lg border border-destructive p-4 text-sm font-bold leading-relaxed text-destructive"
+          className="flex gap-3 rounded-md border border-destructive p-4 text-sm font-semibold leading-relaxed text-destructive"
         >
           <CircleAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
           {errors.form}
@@ -213,7 +213,7 @@ export function ReportForm({
       ) : null}
 
       <fieldset className="space-y-5">
-        <legend className="font-display text-2xl font-bold">Lokasi kerusakan</legend>
+        <legend className="text-2xl font-semibold">Lokasi kerusakan</legend>
 
         <div>
           <label htmlFor="gedung" className={labelClass}>
@@ -303,7 +303,7 @@ export function ReportForm({
       </fieldset>
 
       <fieldset className="space-y-5 border-t border-border pt-8">
-        <legend className="font-display text-2xl font-bold">Masalahnya</legend>
+        <legend className="text-2xl font-semibold">Masalahnya</legend>
 
         <div>
           <label htmlFor="kategori" className={labelClass}>
@@ -395,7 +395,7 @@ export function ReportForm({
             }}
             aria-invalid={errors.photo ? true : undefined}
             aria-describedby={errors.photo ? "foto-error" : "foto-bantuan"}
-            className="mt-2 flex min-h-12 w-full items-center rounded-md border border-input bg-background px-3 py-2 text-base file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:font-bold file:text-secondary-foreground"
+            className="mt-2 flex min-h-12 w-full items-center rounded-md border border-input bg-background px-3 py-2 text-base file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:font-semibold file:text-secondary-foreground"
           />
           {errors.photo ? (
             <FieldError id="foto-error" message={errors.photo} />
@@ -419,7 +419,7 @@ export function ReportForm({
                 const input = document.getElementById("foto") as HTMLInputElement | null;
                 if (input) input.value = "";
               }}
-              className="mt-2 flex min-h-11 items-center rounded-md px-2 text-sm font-bold underline underline-offset-4"
+              className="mt-2 flex min-h-11 items-center rounded-md px-2 text-sm font-semibold underline underline-offset-4"
             >
               Hapus foto {photo.name}
             </button>
@@ -428,7 +428,7 @@ export function ReportForm({
       </fieldset>
 
       <fieldset className="space-y-5 border-t border-border pt-8">
-        <legend className="font-display text-2xl font-bold">Data pelapor</legend>
+        <legend className="text-2xl font-semibold">Data pelapor</legend>
         <div>
           <label htmlFor="nama" className={labelClass}>
             Nama lengkap
@@ -475,7 +475,7 @@ export function ReportForm({
       <button
         type="submit"
         disabled={submitting}
-        className="min-h-12 w-full rounded-md bg-signal px-6 text-base font-bold text-signal-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="min-h-12 w-full rounded-md bg-primary px-6 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
         {submitting ? "Mengirim laporan..." : "Kirim laporan"}
       </button>

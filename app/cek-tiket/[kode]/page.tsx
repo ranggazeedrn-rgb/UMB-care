@@ -27,15 +27,15 @@ export async function generateMetadata({
 function NotFound({ code }: { code: string }) {
   const parsed = parseTicketCode(code);
   return (
-    <div className="rounded-lg border border-border bg-card p-6 text-card-foreground sm:p-8">
-      <h1 className="font-display text-3xl font-bold leading-tight">
+    <div className="rounded-md border border-border bg-card p-6 text-card-foreground sm:p-8">
+      <h1 className="text-3xl font-semibold leading-tight">
         {parsed ? "Tiket tidak ditemukan" : "Format kode tiket belum tepat"}
       </h1>
       <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">
         {parsed ? (
           <>
             Tidak ada tiket dengan kode{" "}
-            <span className="ticket-code font-bold text-foreground">{parsed.code}</span>.
+            <span className="ticket-code font-semibold text-foreground">{parsed.code}</span>.
             Periksa lagi kode yang kamu terima setelah melapor, termasuk tahun dan
             nomor urutnya.
           </>
@@ -48,7 +48,7 @@ function NotFound({ code }: { code: string }) {
       </div>
       <p className="mt-6 text-sm text-muted-foreground">
         Belum punya kode tiket?{" "}
-        <Link href="/lapor" className="font-bold text-foreground underline underline-offset-4">
+        <Link href="/lapor" className="font-semibold text-foreground underline underline-offset-4">
           Buat laporan baru
         </Link>
         .
@@ -82,7 +82,7 @@ export default async function TicketPage({
       <SiteHeader />
       <main className="flex-1">
         <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <p className="ticket-code mb-6 text-sm font-bold text-muted-foreground">
+          <p className="ticket-code mb-6 text-sm font-semibold text-muted-foreground">
             Cek tiket · Universitas Mayasari Bakti
           </p>
           {!parsed ? (
