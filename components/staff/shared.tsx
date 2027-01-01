@@ -22,6 +22,7 @@ export function StaffShell({
   description,
   userName,
   roleLabel,
+  variant = "default",
   children,
 }: {
   eyebrow: string;
@@ -29,10 +30,53 @@ export function StaffShell({
   description: string;
   userName: string;
   roleLabel: string;
+  /** "console": header ringkas padat untuk dashboard admin operasional. */
+  variant?: "default" | "console";
   children: ReactNode;
 }) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
+  const logout = async () => {
+    setLoggingOut(true);
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    router.push("/login");
+    router.refresh();
+  };
+  if (variant === "console") {
+    return (
+      <main className="flex-1 bg-[#09090B]">
+        <div className="mx-auto w-full max-w-[80rem] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+            <div className="min-w-0">
+              <p className="micro-label flex items-center gap-2 text-muted-foreground">
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-umb-emerald" />
+                {eyebrow}
+              </p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-[-0.02em]">
+                {title}
+              </h1>
+              <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="text-right text-sm">
+                <p className="font-semibold leading-tight">{userName}</p>
+                <p className="text-xs text-muted-foreground">{roleLabel}</p>
+              </div>
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={logout}
+                className="flex min-h-11 items-center rounded-xl border border-white/[0.14] bg-white/[0.03] px-4 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-50"
+              >
+                {loggingOut ? "Keluar..." : "Keluar"}
+              </button>
+            </div>
+          </div>
+          {children}
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="flex-1">
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
@@ -55,14 +99,7 @@ export function StaffShell({
             <button
               type="button"
               disabled={loggingOut}
-              onClick={async () => {
-                setLoggingOut(true);
-                await fetch("/api/auth/logout", { method: "POST" }).catch(
-                  () => null,
-                );
-                router.push("/login");
-                router.refresh();
-              }}
+              onClick={logout}
               className="mt-3 flex min-h-11 items-center rounded-xl border border-white/20 bg-white/[0.03] px-4 font-medium transition-colors hover:bg-accent disabled:opacity-50"
             >
               {loggingOut ? "Keluar..." : "Keluar"}
@@ -120,7 +157,7 @@ export function HashTabs<T extends string>({
 
 export function TicketMeta({ ticket }: { ticket: StaffTicket }) {
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       <StatusBadge status={ticket.status} />
       <PriorityBadge priority={ticket.priority} />
       <AffectedCountBadge count={ticket.affectedCount} />
@@ -130,78 +167,62 @@ export function TicketMeta({ ticket }: { ticket: StaffTicket }) {
 }
 
 export function TicketSummary({ ticket }: { ticket: StaffTicket }) {
+  const meta: [string, ReactNode][] = [
+    ["Lokasi", `${ticket.roomName} (${ticket.roomCode})`],
+    [
+      "Aset",
+      <span key="aset" className="ticket-code">
+        {ticket.assetCode ?? "—"}
+      </span>,
+    ],
+    ["Kategori", ticket.categoryName],
+    ["Divisi", ticket.divisionName],
+    [
+      "Pelapor",
+      <>
+        {ticket.reporterName}
+        {ticket.reporterContact ? (
+          <span className="block break-all text-muted-foreground">
+            {ticket.reporterContact}
+          </span>
+        ) : null}
+      </>,
+    ],
+    [
+      "Masuk",
+      <span key="masuk" className="font-mono tabular-nums">
+        {new Date(ticket.createdAt).toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })}
+      </span>,
+    ],
+    ["Teknisi", ticket.assigneeName ?? "Belum ditetapkan"],
+    [
+      "Terdampak",
+      <span
+        key="terdampak"
+        className={
+          ticket.affectedCount >= 3
+            ? "font-mono font-semibold tabular-nums text-status-selesai-foreground"
+            : "font-mono tabular-nums"
+        }
+      >
+        {ticket.affectedCount} orang
+      </span>,
+    ],
+  ];
   return (
     <div>
-      <p className="ticket-code text-lg font-semibold">{ticket.ticketCode}</p>
-      <p className="mt-1 font-medium leading-snug">{ticket.title}</p>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="ticket-code text-base font-semibold">{ticket.ticketCode}</p>
+        <TicketMeta ticket={ticket} />
+      </div>
+      <p className="mt-2.5 font-medium leading-snug">{ticket.title}</p>
+      <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
         {ticket.description}
       </p>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
-        <div>
-          <dt className="text-muted-foreground">Lokasi</dt>
-          <dd>
-            {ticket.roomName} ({ticket.roomCode})
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Aset</dt>
-          <dd className="ticket-code">{ticket.assetCode ?? "—"}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Terdampak</dt>
-          <dd
-            className={
-              ticket.affectedCount >= 3
-                ? "font-mono font-semibold tabular-nums text-status-selesai-foreground"
-                : "font-mono tabular-nums"
-            }
-          >
-            {ticket.affectedCount} orang
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Divisi</dt>
-          <dd>{ticket.divisionName}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Kategori</dt>
-          <dd>{ticket.categoryName}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Pelapor</dt>
-          <dd>
-            {ticket.reporterName}
-            {ticket.reporterContact ? (
-              <span className="block text-muted-foreground">
-                {ticket.reporterContact}
-              </span>
-            ) : null}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Teknisi</dt>
-          <dd>{ticket.assigneeName ?? "Belum ditetapkan"}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Masuk</dt>
-          <dd className="font-mono tabular-nums">
-            {new Date(ticket.createdAt).toLocaleDateString("id-ID", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-          </dd>
-        </div>
-      </dl>
-      {ticket.triageReason ? (
-        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          Triage: {ticket.triageReason}
-          {ticket.triageSuggestedPriority
-            ? ` Saran prioritas: ${ticket.triageSuggestedPriority}.`
-            : ""}
-        </p>
-      ) : null}
       {ticket.hasReportPhoto || ticket.hasResolutionPhoto ? (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {ticket.hasReportPhoto ? (
@@ -211,6 +232,22 @@ export function TicketSummary({ ticket }: { ticket: StaffTicket }) {
             <PhotoEvidence ticketCode={ticket.ticketCode} kind="resolution" />
           ) : null}
         </div>
+      ) : null}
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-white/[0.08] pt-3 text-sm xl:grid-cols-4">
+        {meta.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="mt-0.5 break-words font-medium leading-snug">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {ticket.triageReason ? (
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          Triage: {ticket.triageReason}
+          {ticket.triageSuggestedPriority
+            ? ` Saran prioritas: ${ticket.triageSuggestedPriority}.`
+            : ""}
+        </p>
       ) : null}
       {ticket.resolutionNote ? (
         <p className="mt-3 rounded-xl bg-muted p-3 text-sm leading-relaxed">

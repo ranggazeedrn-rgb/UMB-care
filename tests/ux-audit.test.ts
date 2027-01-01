@@ -6,6 +6,7 @@ import {
   parseReportPrefill,
   resolveDivisionPrefill,
 } from "@/lib/report";
+import { parseAdminTicketView } from "@/lib/admin-view";
 import { assetQrLabel, filterQrLabels, roomQrLabel } from "@/lib/qr";
 
 const CATEGORIES = [
@@ -148,5 +149,15 @@ describe("filter label QR", () => {
         .length,
       1,
     );
+  });
+});
+
+
+describe("toggle tampilan tiket admin", () => {
+  it("hanya menerima kartu/tabel, sisanya jatuh ke kartu", () => {
+    assert.equal(parseAdminTicketView("tabel"), "tabel");
+    assert.equal(parseAdminTicketView("kartu"), "kartu");
+    assert.equal(parseAdminTicketView(null), "kartu");
+    assert.equal(parseAdminTicketView("acak"), "kartu");
   });
 });

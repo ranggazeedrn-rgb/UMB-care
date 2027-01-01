@@ -22,7 +22,6 @@ import {
   patchTicket,
   staffInputClass,
   staffLabelClass,
-  TicketMeta,
   TicketSummary,
 } from "./shared";
 
@@ -55,7 +54,6 @@ function TicketActionCard({
   return (
     <article className="rounded-2xl border border-border bg-card p-5 text-card-foreground">
       <TicketSummary ticket={ticket} />
-      <TicketMeta ticket={ticket} />
       {canAct && actions.length > 0 ? (
         <form
           className="mt-5 space-y-4 border-t border-white/[0.08] pt-5"

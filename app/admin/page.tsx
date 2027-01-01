@@ -49,9 +49,10 @@ export default async function AdminPage() {
         </main>
       ) : (
         <StaffShell
-          eyebrow="Dashboard admin"
-          title="Kendali UMB-Care"
-          description="Ringkasan dari data asli, keputusan tiket dengan label triage anti-iseng, master gedung/ruangan/aset, dan generator QR siap cetak."
+          variant="console"
+          eyebrow="UMB-Care · Operasional"
+          title="Dashboard Admin"
+          description="Ringkasan, tiket & triage, master ruangan/aset, dan generator QR — dari data asli yang sama."
           userName={access.user.fullName}
           roleLabel="Admin / Koordinator"
         >

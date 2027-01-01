@@ -1,6 +1,31 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import {
+  Building2,
+  LayoutDashboard,
+  MonitorSmartphone,
+  QrCode,
+  Ticket,
+} from "lucide-react";
+import {
+  AffectedCountBadge,
+  PriorityBadge,
+  StatusBadge,
+} from "@/components/ticket-badges";
+import {
+  ADMIN_TICKET_VIEW_STORAGE_KEY,
+  parseAdminTicketView,
+  type AdminTicketView,
+} from "@/lib/admin-view";
+import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { QrLabelGrid } from "@/components/qr-label-grid";
 import { HASH_SECTIONS, type HashId } from "@/config/navigation";
@@ -29,22 +54,37 @@ import {
   type TicketStatus,
 } from "@/types/domain";
 import {
-  HashTabs,
   patchTicket,
   staffInputClass,
   staffLabelClass,
-  TicketMeta,
   TicketSummary,
 } from "./shared";
 
 type AdminHash = HashId<"admin">;
 
-function KpiCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function KpiCard({
+  label,
+  value,
+  hint,
+  positive = false,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  positive?: boolean;
+}) {
   return (
-    <div className="glass-panel rounded-2xl p-5">
+    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
       <p className="micro-label text-muted-foreground">{label}</p>
-      <p className="mt-2 font-mono text-4xl font-semibold tabular-nums">{value}</p>
-      {hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
+      <p
+        className={cn(
+          "mt-1.5 font-mono text-3xl font-semibold tabular-nums",
+          positive && "text-status-selesai-foreground",
+        )}
+      >
+        {value}
+      </p>
+      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -58,7 +98,7 @@ function BarRows({
 }) {
   const max = Math.max(1, ...rows.map((row) => row.total));
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
       <h3 className="font-semibold">{title}</h3>
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Belum ada data tiket.</p>
@@ -70,7 +110,7 @@ function BarRows({
                 <span>{row.label}</span>
                 <span className="font-mono tabular-nums">{row.total}</span>
               </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full rounded-full bg-umb-emerald"
                   style={{ width: `${Math.round((row.total / max) * 100)}%` }}
@@ -86,10 +126,10 @@ function BarRows({
 
 function SummaryTab({ summary }: { summary: AdminSummary }) {
   return (
-    <div className="mt-6 space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard label="Total tiket" value={String(summary.total)} />
-        <KpiCard label="Selesai" value={String(summary.selesai)} />
+        <KpiCard label="Selesai" value={String(summary.selesai)} positive />
         <KpiCard
           label="Diproses"
           value={String(summary.diproses)}
@@ -159,11 +199,12 @@ function AdminTicketCard({
   const [done, setDone] = useState(false);
 
   return (
-    <article className="rounded-2xl border border-border bg-card p-5 text-card-foreground">
-      <TicketSummary ticket={ticket} />
-      <TicketMeta ticket={ticket} />
+    <article className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0A0A0C] text-card-foreground">
+      <div className="p-4 sm:p-5">
+        <TicketSummary ticket={ticket} />
+      </div>
       <form
-        className="mt-5 space-y-4 border-t border-white/[0.08] pt-5"
+        className="space-y-4 border-t border-white/[0.08] bg-white/[0.025] p-4"
         onSubmit={async (event) => {
           event.preventDefault();
           setBusy(true);
@@ -183,7 +224,7 @@ function AdminTicketCard({
           }
         }}
       >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-3">
           <div>
             <label htmlFor={`adm-status-${ticket.id}`} className={staffLabelClass}>
               Keputusan/status
@@ -256,9 +297,8 @@ function AdminTicketCard({
               ))}
             </select>
           </div>
-        </div>
-        <div>
-          <label htmlFor={`adm-catatan-${ticket.id}`} className={staffLabelClass}>
+          <div className="md:col-span-2">
+            <label htmlFor={`adm-catatan-${ticket.id}`} className={staffLabelClass}>
             Catatan penyelesaian / alasan penolakan
           </label>
           <textarea
@@ -266,8 +306,9 @@ function AdminTicketCard({
             value={note}
             onChange={(event) => setNote(event.target.value)}
             rows={2}
-            className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground"
-          />
+              className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground"
+            />
+          </div>
         </div>
         {error ? (
           <p role="alert" className="text-sm font-semibold text-destructive">
@@ -304,6 +345,31 @@ function TicketsTab({
   const [divisionId, setDivisionId] = useState("semua");
   const [priority, setPriority] = useState("semua");
   const [triage, setTriage] = useState("semua");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  // Pilihan tampilan disimpan lokal; snapshot server selalu "kartu"
+  // agar tidak ada hydration mismatch.
+  const view = useSyncExternalStore(
+    useCallback((onChange: () => void) => {
+      window.addEventListener("storage", onChange);
+      window.addEventListener(ADMIN_TICKET_VIEW_STORAGE_KEY, onChange);
+      return () => {
+        window.removeEventListener("storage", onChange);
+        window.removeEventListener(ADMIN_TICKET_VIEW_STORAGE_KEY, onChange);
+      };
+    }, []),
+    useCallback(
+      () =>
+        parseAdminTicketView(
+          window.localStorage.getItem(ADMIN_TICKET_VIEW_STORAGE_KEY),
+        ),
+      [],
+    ),
+    useCallback((): AdminTicketView => "kartu", []),
+  );
+  const chooseView = (next: AdminTicketView) => {
+    window.localStorage.setItem(ADMIN_TICKET_VIEW_STORAGE_KEY, next);
+    window.dispatchEvent(new Event(ADMIN_TICKET_VIEW_STORAGE_KEY));
+  };
   const visible = tickets.filter(
     (ticket) =>
       (status === "semua" || ticket.status === status) &&
@@ -374,53 +440,166 @@ function TicketsTab({
     },
   ];
   return (
-    <div className="mt-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {filters.map((filter) => (
-          <div key={filter.id}>
-            <label htmlFor={filter.id} className={staffLabelClass}>
-              {filter.label}
-            </label>
-            <select
-              id={filter.id}
-              value={filter.value}
-              onChange={(event) => filter.set(event.target.value)}
-              className={`${staffInputClass} mt-1`}
-            >
-              {filter.options.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        ))}
-      </div>
-      <p className="mt-4 text-sm text-muted-foreground">
-        Menampilkan{" "}
-        <span className="font-mono tabular-nums">{visible.length}</span> tiket.
-        Triage hanya label bantu; keputusan diproses/ditolak tetap manual.
-      </p>
-      <div className="mt-4 space-y-4">
-        {visible.length === 0 ? (
-          <p className="rounded-2xl border border-border bg-card p-6 text-muted-foreground">
-            Tidak ada tiket pada filter ini.
+    <div>
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {filters.map((filter) => (
+            <div key={filter.id}>
+              <label htmlFor={filter.id} className={staffLabelClass}>
+                {filter.label}
+              </label>
+              <select
+                id={filter.id}
+                value={filter.value}
+                onChange={(event) => filter.set(event.target.value)}
+                className={`${staffInputClass} mt-1`}
+              >
+                {filter.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Menampilkan{" "}
+            <span className="font-mono tabular-nums">{visible.length}</span>{" "}
+            tiket. Triage hanya label bantu; keputusan tetap manual.
           </p>
-        ) : (
-          visible.map((ticket) => (
+          <div
+            role="group"
+            aria-label="Tampilan daftar tiket"
+            className="flex rounded-xl border border-white/[0.1] bg-white/[0.03] p-1"
+          >
+            {(
+              [
+                ["kartu", "Kartu"],
+                ["tabel", "Tabel Ringkas"],
+              ] as [AdminTicketView, string][]
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={view === value}
+                onClick={() => chooseView(value)}
+                className={cn(
+                  "min-h-11 rounded-lg px-3.5 text-sm font-medium transition-colors",
+                  view === value
+                    ? "bg-white/[0.1] text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      {visible.length === 0 ? (
+        <p className="mt-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6 text-muted-foreground">
+          Tidak ada tiket pada filter ini.
+        </p>
+      ) : view === "kartu" ? (
+        <div className="mt-4 space-y-4">
+          {visible.map((ticket) => (
             <AdminTicketCard
               key={ticket.id}
               ticket={ticket}
               divisions={divisions}
               technicians={technicians}
             />
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0A0A0C]">
+          <table className="w-full min-w-[820px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-white/[0.08] text-xs text-muted-foreground">
+                <th scope="col" className="px-4 py-3 font-medium">Kode</th>
+                <th scope="col" className="px-4 py-3 font-medium">Judul / Lokasi</th>
+                <th scope="col" className="px-4 py-3 font-medium">Status</th>
+                <th scope="col" className="px-4 py-3 font-medium">Prioritas</th>
+                <th scope="col" className="px-4 py-3 font-medium">Terdampak</th>
+                <th scope="col" className="px-4 py-3 font-medium">Masuk</th>
+                <th scope="col" className="px-4 py-3 font-medium">Teknisi</th>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  <span className="sr-only">Aksi</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((ticket) => (
+                <Fragment key={ticket.id}>
+                  <tr
+                    className="border-b border-white/[0.06] last:border-b-0 hover:bg-white/[0.02]"
+                  >
+                    <td className="ticket-code whitespace-nowrap px-4 py-3 font-semibold">
+                      {ticket.ticketCode}
+                    </td>
+                    <td className="max-w-[260px] px-4 py-3">
+                      <span className="block truncate font-medium">{ticket.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {ticket.roomName}
+                        {ticket.assetCode ? ` · ${ticket.assetCode}` : ""}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <StatusBadge status={ticket.status} />
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <PriorityBadge priority={ticket.priority} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <AffectedCountBadge count={ticket.affectedCount} />
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono tabular-nums">
+                      {new Date(ticket.createdAt).toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {ticket.assigneeName ?? "Belum ditetapkan"}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        aria-expanded={expandedId === ticket.id}
+                        onClick={() =>
+                          setExpandedId(
+                            expandedId === ticket.id ? null : ticket.id,
+                          )
+                        }
+                        className="min-h-11 rounded-xl border border-white/[0.12] bg-white/[0.03] px-3.5 text-sm font-medium transition-colors hover:bg-accent"
+                      >
+                        {expandedId === ticket.id ? "Tutup" : "Detail"}
+                      </button>
+                    </td>
+                  </tr>
+                  {expandedId === ticket.id ? (
+                    <tr className="border-b border-white/[0.06]">
+                      <td colSpan={8} className="bg-white/[0.015] p-3 sm:p-4">
+                        <AdminTicketCard
+                          ticket={ticket}
+                          divisions={divisions}
+                          technicians={technicians}
+                        />
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
-
 async function mutateMaster(
   entity: string,
   action: string,
@@ -456,7 +635,7 @@ function MasterForm({
   const [message, setMessage] = useState<string | null>(null);
   return (
     <form
-      className="rounded-2xl border border-border bg-card p-5"
+      className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4"
       onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);
@@ -599,7 +778,7 @@ function RoomsTab({ master }: { master: MasterData }) {
   };
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         <MasterForm
           title="Tambah gedung"
@@ -633,7 +812,7 @@ function RoomsTab({ master }: { master: MasterData }) {
         </MasterForm>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
         <h3 className="font-semibold">
           Gedung (<span className="font-mono tabular-nums">{master.buildings.length}</span>)
         </h3>
@@ -688,7 +867,7 @@ function RoomsTab({ master }: { master: MasterData }) {
         <SelectField id="edit-ruang-aktif" label="Status master" value={editValues.isActive} onChange={(value) => setEditRoom({ ...editRoom, isActive: value })} options={[{ value: "true", label: "Aktif (tampil di form & QR)" }, { value: "false", label: "Nonaktif (disembunyikan)" }]} />
       </MasterForm>
 
-      <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
         <h3 className="font-semibold">
           Ruangan & area (<span className="font-mono tabular-nums">{master.rooms.length}</span>)
         </h3>
@@ -739,7 +918,7 @@ function AssetsTab({ master }: { master: MasterData }) {
   }));
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="space-y-4">
       <MasterForm
         title="Tambah aset / nomor PC lab"
         onSubmit={() => mutateMaster("asset", "create", { ...asset, roomId })}
@@ -791,7 +970,7 @@ function AssetsTab({ master }: { master: MasterData }) {
         <TextField id="edit-aset-spek" label="Spesifikasi (opsional)" value={values.specs} required={false} onChange={(value) => setEdit({ ...edit, specs: value })} />
       </MasterForm>
 
-      <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
         <h3 className="font-semibold">
           Aset (<span className="font-mono tabular-nums">{master.assets.length}</span>)
         </h3>
@@ -830,47 +1009,92 @@ export function AdminDashboard({
   configuredOrigin: string | null;
 }) {
   const { activeHash, selectHash } = useHashRoute("admin", "ringkasan");
-  const counts = useMemo(
-    () =>
-      ({
-        tiket: tickets.length,
-        ruangan: master.rooms.length,
-        aset: master.assets.length,
-      }) satisfies Partial<Record<AdminHash, number>>,
+  const counts = useMemo<Partial<Record<AdminHash, number>>>(
+    () => ({
+      tiket: tickets.length,
+      ruangan: master.rooms.length,
+      aset: master.assets.length,
+    }),
     [tickets.length, master.rooms.length, master.assets.length],
   );
+  const icons: Record<AdminHash, typeof LayoutDashboard> = {
+    ringkasan: LayoutDashboard,
+    tiket: Ticket,
+    ruangan: Building2,
+    aset: MonitorSmartphone,
+    "qr-generator": QrCode,
+  };
   return (
-    <section>
-      <HashTabs
-        tabs={HASH_SECTIONS.admin}
-        active={activeHash}
-        onSelect={selectHash}
-        counts={counts}
-      />
-      {activeHash === "ringkasan" ? <SummaryTab summary={summary} /> : null}
-      {activeHash === "tiket" ? (
-        <TicketsTab
-          tickets={tickets}
-          divisions={divisions}
-          technicians={technicians}
-        />
-      ) : null}
-      {activeHash === "ruangan" ? <RoomsTab master={master} /> : null}
-      {activeHash === "aset" ? <AssetsTab master={master} /> : null}
-      {activeHash === "qr-generator" ? (
-        <div className="mt-6">
-          <p className="max-w-2xl leading-relaxed text-muted-foreground">
-            Generator yang sama dengan halaman publik /qr: QR vektor berlatar
-            putih siap cetak untuk semua ruangan (lab, kelas, lobi, koridor,
-            toilet, perpustakaan) dan aset dari master data.
-          </p>
-          <QrLabelGrid
-            data={qrData}
-            configuredOrigin={configuredOrigin}
-            isExample={false}
-          />
+    <section className="mt-5 lg:grid lg:grid-cols-[216px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <nav aria-label="Bagian dashboard admin" className="lg:sticky lg:top-24">
+        <div
+          role="tablist"
+          aria-label="Tab dashboard admin"
+          className="sticky top-[4.25rem] z-30 -mx-1 flex gap-1 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#09090B]/92 p-1 backdrop-blur-md lg:static lg:mx-0 lg:flex-col lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+        >
+          {HASH_SECTIONS.admin.map((tab) => {
+            const Icon = icons[tab.id];
+            const active = activeHash === tab.id;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={active}
+                type="button"
+                onClick={() => selectHash(tab.id)}
+                className={cn(
+                  "relative flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3.5 text-sm font-medium transition-colors lg:w-full",
+                  active
+                    ? "bg-white/[0.07] text-foreground"
+                    : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground",
+                )}
+              >
+                {active ? (
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-umb-emerald max-lg:hidden"
+                  />
+                ) : null}
+                <Icon
+                  aria-hidden
+                  className={cn("h-4 w-4 shrink-0", active && "text-umb-emerald")}
+                />
+                <span className="whitespace-nowrap">{tab.label}</span>
+                {counts[tab.id] !== undefined ? (
+                  <span className="ml-auto hidden font-mono text-xs tabular-nums text-muted-foreground lg:inline">
+                    {counts[tab.id]}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
         </div>
-      ) : null}
+      </nav>
+      <div className="mt-4 min-w-0 lg:mt-0">
+        {activeHash === "ringkasan" ? <SummaryTab summary={summary} /> : null}
+        {activeHash === "tiket" ? (
+          <TicketsTab
+            tickets={tickets}
+            divisions={divisions}
+            technicians={technicians}
+          />
+        ) : null}
+        {activeHash === "ruangan" ? <RoomsTab master={master} /> : null}
+        {activeHash === "aset" ? <AssetsTab master={master} /> : null}
+        {activeHash === "qr-generator" ? (
+          <div>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Generator yang sama dengan halaman publik /qr: QR vektor berlatar
+              putih siap cetak untuk semua ruangan dan aset dari master data.
+            </p>
+            <QrLabelGrid
+              data={qrData}
+              configuredOrigin={configuredOrigin}
+              isExample={false}
+            />
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }
