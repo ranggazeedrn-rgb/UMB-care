@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
+import Link from "next/link";
 import { AdminDashboard } from "@/components/staff/admin-dashboard";
 import { StaffShell } from "@/components/staff/shared";
 import { DatabaseUnavailable } from "@/components/unavailable";
@@ -28,10 +28,9 @@ export default async function AdminPage() {
 
   return (
     <>
-      <SiteHeader />
       {access.state === "unavailable" ? (
         <main className="flex-1">
-          <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
+          <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
             <DatabaseUnavailable
               title="Dashboard admin belum tersedia"
               body={access.reason}
@@ -40,7 +39,7 @@ export default async function AdminPage() {
         </main>
       ) : access.state === "forbidden" ? (
         <main className="flex-1">
-          <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
+          <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
             <DatabaseUnavailable
               title="Akses ditolak"
               body="Dashboard admin hanya untuk akun ADMIN. Teknisi memakai workspace teknisi."
@@ -54,12 +53,22 @@ export default async function AdminPage() {
           title="Dashboard Admin"
           description="Ringkasan, tiket & triage, master ruangan/aset, dan generator QR — dari data asli yang sama."
           userName={access.user.fullName}
-          roleLabel="Admin / Koordinator"
+          roleLabel="Admin"
         >
           <AdminData />
         </StaffShell>
       )}
-      <SiteFooter />
+      <footer className="border-t border-white/[0.08]">
+        <div className="mx-auto flex w-full max-w-[80rem] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-xs text-muted-foreground sm:px-6 lg:px-8">
+          <p>
+            <span className="font-semibold text-foreground">UMB-Care</span>
+            {" · "}Console operasional admin
+          </p>
+          <Link href="/" className="flex min-h-11 items-center hover:text-foreground">
+            Kembali ke beranda
+          </Link>
+        </div>
+      </footer>
     </>
   );
 }

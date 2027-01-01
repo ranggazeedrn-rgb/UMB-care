@@ -67,7 +67,7 @@ function SoftPill({
   return (
     <span
       className={cn(
-        "inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium leading-4",
         pill,
       )}
     >
@@ -108,7 +108,7 @@ const TRIAGE_CLASSES: Record<TriageStatus, { pill: string; dot: string }> = {
 export function TriageBadge({ triage }: { triage: TriageStatus | null }) {
   if (!triage) {
     return (
-      <span className="inline-flex min-h-7 items-center rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground">
+      <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium leading-4 text-muted-foreground">
         Triage: belum dinilai
       </span>
     );
@@ -130,7 +130,7 @@ export function AffectedCountBadge({ count }: { count: number }) {
   return (
     <span
       className={cn(
-        "inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium tabular-nums",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium leading-4 tabular-nums",
         count >= 3
           ? "bg-status-selesai-soft text-status-selesai-foreground"
           : "bg-muted text-muted-foreground",

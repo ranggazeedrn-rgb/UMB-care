@@ -74,17 +74,17 @@ function KpiCard({
   positive?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
+    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
       <p className="micro-label text-muted-foreground">{label}</p>
       <p
         className={cn(
-          "mt-1.5 font-mono text-3xl font-semibold tabular-nums",
+          "mt-1.5 font-mono text-2xl font-semibold tabular-nums",
           positive && "text-status-selesai-foreground",
         )}
       >
         {value}
       </p>
-      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-zinc-400">{hint}</p> : null}
     </div>
   );
 }
@@ -98,21 +98,21 @@ function BarRows({
 }) {
   const max = Math.max(1, ...rows.map((row) => row.total));
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
+    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
       <h3 className="font-semibold">{title}</h3>
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Belum ada data tiket.</p>
       ) : (
-        <ul className="mt-4 space-y-3">
+        <ul className="mt-3 space-y-2.5">
           {rows.map((row) => (
             <li key={row.label}>
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span>{row.label}</span>
-                <span className="font-mono tabular-nums">{row.total}</span>
+                <span className="min-w-0 truncate">{row.label}</span>
+                <span className="shrink-0 font-mono tabular-nums">{row.total}</span>
               </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
                 <div
-                  className="h-full rounded-full bg-umb-emerald"
+                  className="h-full rounded-full bg-emerald-500/80"
                   style={{ width: `${Math.round((row.total / max) * 100)}%` }}
                 />
               </div>
@@ -127,7 +127,7 @@ function BarRows({
 function SummaryTab({ summary }: { summary: AdminSummary }) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Total tiket" value={String(summary.total)} />
         <KpiCard label="Selesai" value={String(summary.selesai)} positive />
         <KpiCard
@@ -145,7 +145,7 @@ function SummaryTab({ summary }: { summary: AdminSummary }) {
           hint="Dari tiket masuk sampai selesai"
         />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <BarRows
           title="Tiket per bulan (6 bulan terakhir berdata)"
           rows={summary.perMonth.map((row) => ({
@@ -200,11 +200,11 @@ function AdminTicketCard({
 
   return (
     <article className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0A0A0C] text-card-foreground">
-      <div className="p-4 sm:p-5">
-        <TicketSummary ticket={ticket} />
+      <div className="p-4">
+        <TicketSummary ticket={ticket} compactPhoto />
       </div>
       <form
-        className="space-y-4 border-t border-white/[0.08] bg-white/[0.025] p-4"
+        className="space-y-4 rounded-b-2xl border-t border-white/[0.08] bg-white/[0.025] p-4"
         onSubmit={async (event) => {
           event.preventDefault();
           setBusy(true);
@@ -441,8 +441,8 @@ function TicketsTab({
   ];
   return (
     <div>
-      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3 sm:p-4">
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {filters.map((filter) => (
             <div key={filter.id}>
               <label htmlFor={filter.id} className={staffLabelClass}>
@@ -452,7 +452,7 @@ function TicketsTab({
                 id={filter.id}
                 value={filter.value}
                 onChange={(event) => filter.set(event.target.value)}
-                className={`${staffInputClass} mt-1`}
+                className="mt-1 h-9 w-full rounded-xl border border-input bg-background px-2.5 text-xs text-foreground"
               >
                 {filter.options.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -463,11 +463,15 @@ function TicketsTab({
             </div>
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">
             Menampilkan{" "}
             <span className="font-mono tabular-nums">{visible.length}</span>{" "}
-            tiket. Triage hanya label bantu; keputusan tetap manual.
+            tiket
+            <span className="hidden md:inline">
+              . Triage hanya label bantu; keputusan tetap manual
+            </span>
+            .
           </p>
           <div
             role="group"
@@ -486,7 +490,7 @@ function TicketsTab({
                 aria-pressed={view === value}
                 onClick={() => chooseView(value)}
                 className={cn(
-                  "min-h-11 rounded-lg px-3.5 text-sm font-medium transition-colors",
+                  "min-h-10 rounded-lg px-3 text-xs font-medium transition-colors sm:text-sm",
                   view === value
                     ? "bg-white/[0.1] text-foreground"
                     : "text-muted-foreground hover:text-foreground",
@@ -1024,13 +1028,20 @@ export function AdminDashboard({
     aset: MonitorSmartphone,
     "qr-generator": QrCode,
   };
+  const shortLabels: Record<AdminHash, string> = {
+    ringkasan: "Ringkasan",
+    tiket: "Tiket",
+    ruangan: "Ruangan",
+    aset: "Aset",
+    "qr-generator": "QR",
+  };
   return (
-    <section className="mt-5 lg:grid lg:grid-cols-[216px_minmax(0,1fr)] lg:items-start lg:gap-6">
-      <nav aria-label="Bagian dashboard admin" className="lg:sticky lg:top-24">
+    <section className="mt-4 lg:grid lg:grid-cols-[216px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <nav aria-label="Bagian dashboard admin" className="lg:sticky lg:top-6">
         <div
           role="tablist"
           aria-label="Tab dashboard admin"
-          className="sticky top-[4.25rem] z-30 -mx-1 flex gap-1 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#09090B]/92 p-1 backdrop-blur-md lg:static lg:mx-0 lg:flex-col lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+          className="sticky top-2 z-30 grid grid-cols-5 gap-1 rounded-2xl border border-white/[0.08] bg-[#09090B]/92 p-1 backdrop-blur-md lg:static lg:flex lg:flex-col lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
         >
           {HASH_SECTIONS.admin.map((tab) => {
             const Icon = icons[tab.id];
@@ -1040,10 +1051,11 @@ export function AdminDashboard({
                 key={tab.id}
                 role="tab"
                 aria-selected={active}
+                aria-label={tab.label}
                 type="button"
                 onClick={() => selectHash(tab.id)}
                 className={cn(
-                  "relative flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3.5 text-sm font-medium transition-colors lg:w-full",
+                  "relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors lg:min-h-11 lg:w-full lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3.5 lg:py-0 lg:text-sm",
                   active
                     ? "bg-white/[0.07] text-foreground"
                     : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground",
@@ -1059,7 +1071,12 @@ export function AdminDashboard({
                   aria-hidden
                   className={cn("h-4 w-4 shrink-0", active && "text-umb-emerald")}
                 />
-                <span className="whitespace-nowrap">{tab.label}</span>
+                <span className="max-w-full truncate lg:hidden">
+                  {shortLabels[tab.id]}
+                </span>
+                <span className="hidden whitespace-nowrap lg:inline">
+                  {tab.id === "qr-generator" ? "QR Generator" : tab.label}
+                </span>
                 {counts[tab.id] !== undefined ? (
                   <span className="ml-auto hidden font-mono text-xs tabular-nums text-muted-foreground lg:inline">
                     {counts[tab.id]}

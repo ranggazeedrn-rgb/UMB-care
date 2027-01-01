@@ -19,11 +19,19 @@ export function PhotoEvidence({
   ticketCode,
   kind,
   className,
+  size = "default",
 }: {
   ticketCode: string;
   kind: PhotoKind;
   className?: string;
+  /**
+   * "compact": thumbnail pendek h-40 object-contain untuk kartu admin
+   * agar foto tidak terpotong/memakan ruang. Default (cek-tiket,
+   * teknisi) tetap aspect-[16/10] object-cover.
+   */
+  size?: "default" | "compact";
 }) {
+  const compact = size === "compact";
   const label = PHOTO_KIND_LABELS[kind];
   const src = ticketPhotoPath(ticketCode, kind);
   const [open, setOpen] = useState(false);
@@ -35,9 +43,21 @@ export function PhotoEvidence({
 
   return (
     <figure className={className}>
-      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-xl border",
+          compact
+            ? "border-white/[0.08] bg-zinc-950/60"
+            : "border-white/10 bg-white/[0.03]",
+        )}
+      >
         {failed ? (
-          <div className="flex aspect-[16/10] flex-col items-center justify-center gap-2 px-4 text-center text-sm text-muted-foreground">
+          <div
+            className={cn(
+              "flex flex-col items-center justify-center gap-2 px-4 text-center text-sm text-muted-foreground",
+              compact ? "h-40" : "aspect-[16/10]",
+            )}
+          >
             <ImageOff aria-hidden className="h-5 w-5" />
             Foto bukti belum bisa dimuat. Coba muat ulang halaman.
           </div>
@@ -52,7 +72,10 @@ export function PhotoEvidence({
             {!loaded ? (
               <span
                 aria-hidden
-                className="block aspect-[16/10] w-full animate-pulse bg-white/[0.05]"
+                className={cn(
+                  "block w-full animate-pulse bg-white/[0.05]",
+                  compact ? "h-40" : "aspect-[16/10]",
+                )}
               />
             ) : null}
             {/* Foto dari route proxy internal; ukuran asli tidak diketahui. */}
@@ -64,7 +87,10 @@ export function PhotoEvidence({
               onLoad={() => setLoaded(true)}
               onError={() => setFailed(true)}
               className={cn(
-                "aspect-[16/10] w-full object-cover transition-opacity duration-200",
+                "w-full transition-opacity duration-200",
+                compact
+                  ? "h-40 object-contain"
+                  : "aspect-[16/10] object-cover",
                 loaded ? "opacity-100" : "absolute inset-0 opacity-0",
               )}
             />

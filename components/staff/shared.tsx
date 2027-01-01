@@ -45,28 +45,31 @@ export function StaffShell({
   if (variant === "console") {
     return (
       <main className="flex-1 bg-[#09090B]">
-        <div className="mx-auto w-full max-w-[80rem] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+        <div className="mx-auto w-full max-w-[80rem] px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
             <div className="min-w-0">
-              <p className="micro-label flex items-center gap-2 text-muted-foreground">
+              <p className="micro-label hidden items-center gap-2 text-muted-foreground sm:flex">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-umb-emerald" />
                 {eyebrow}
               </p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-[-0.02em]">
+              <h1 className="truncate text-lg font-semibold tracking-[-0.02em] sm:mt-1 sm:text-2xl">
                 {title}
               </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+              <p className="mt-0.5 hidden text-sm text-muted-foreground lg:block">
+                {description}
+              </p>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="text-right text-sm">
-                <p className="font-semibold leading-tight">{userName}</p>
-                <p className="text-xs text-muted-foreground">{roleLabel}</p>
-              </div>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <p className="max-w-[9rem] truncate text-xs text-muted-foreground sm:max-w-none sm:text-sm">
+                <span className="font-semibold text-foreground">{userName}</span>
+                {" · "}
+                {roleLabel}
+              </p>
               <button
                 type="button"
                 disabled={loggingOut}
                 onClick={logout}
-                className="flex min-h-11 items-center rounded-xl border border-white/[0.14] bg-white/[0.03] px-4 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-50"
+                className="flex h-10 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground disabled:opacity-50"
               >
                 {loggingOut ? "Keluar..." : "Keluar"}
               </button>
@@ -166,7 +169,14 @@ export function TicketMeta({ ticket }: { ticket: StaffTicket }) {
   );
 }
 
-export function TicketSummary({ ticket }: { ticket: StaffTicket }) {
+export function TicketSummary({
+  ticket,
+  compactPhoto = false,
+}: {
+  ticket: StaffTicket;
+  /** Thumbnail foto lebih pendek (kartu admin); teknisi tetap default. */
+  compactPhoto?: boolean;
+}) {
   const meta: [string, ReactNode][] = [
     ["Lokasi", `${ticket.roomName} (${ticket.roomCode})`],
     [
@@ -226,10 +236,18 @@ export function TicketSummary({ ticket }: { ticket: StaffTicket }) {
       {ticket.hasReportPhoto || ticket.hasResolutionPhoto ? (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {ticket.hasReportPhoto ? (
-            <PhotoEvidence ticketCode={ticket.ticketCode} kind="report" />
+            <PhotoEvidence
+              ticketCode={ticket.ticketCode}
+              kind="report"
+              size={compactPhoto ? "compact" : "default"}
+            />
           ) : null}
           {ticket.hasResolutionPhoto ? (
-            <PhotoEvidence ticketCode={ticket.ticketCode} kind="resolution" />
+            <PhotoEvidence
+              ticketCode={ticket.ticketCode}
+              kind="resolution"
+              size={compactPhoto ? "compact" : "default"}
+            />
           ) : null}
         </div>
       ) : null}
