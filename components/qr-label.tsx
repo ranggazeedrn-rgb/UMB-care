@@ -45,7 +45,7 @@ export function PrintLabelsButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="min-h-12 rounded-md bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 print:hidden"
+      className="min-h-12 rounded-sm bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 print:hidden"
     >
       Cetak label
     </button>

@@ -82,9 +82,7 @@ export default async function TicketPage({
       <SiteHeader />
       <main className="flex-1">
         <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <p className="ticket-code mb-6 text-sm font-semibold text-muted-foreground">
-            Cek tiket · Universitas Mayasari Bakti
-          </p>
+          <p className="micro-label mb-6 text-muted-foreground">[ Cek tiket ] Universitas Mayasari Bakti</p>
           {!parsed ? (
             <NotFound code={rawCode} />
           ) : !databaseReady ? (

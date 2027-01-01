@@ -47,7 +47,7 @@ export function CheckTicketForm({ idPrefix = "cek" }: { idPrefix?: string }) {
         />
         <button
           type="submit"
-          className="min-h-12 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          className="min-h-12 rounded-sm bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Cek status tiket
         </button>

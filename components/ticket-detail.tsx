@@ -308,7 +308,7 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
       <button
         type="submit"
         disabled={submitting}
-        className="mt-6 min-h-12 rounded-md bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-6 min-h-12 rounded-sm bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {submitting ? "Mengirim umpan balik..." : "Kirim umpan balik"}
       </button>

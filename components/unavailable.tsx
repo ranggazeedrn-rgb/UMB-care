@@ -18,7 +18,7 @@ export function DatabaseUnavailable({
       <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">{body}</p>
       <Link
         href={ROUTES.home}
-        className="mt-6 inline-flex min-h-12 items-center rounded-md border border-border px-5 font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
+        className="mt-6 inline-flex min-h-12 items-center rounded-sm border border-white/20 bg-white/[0.03] px-5 font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
       >
         Kembali ke beranda
       </Link>

@@ -30,10 +30,10 @@ export default async function QrPage() {
       <SiteHeader />
       <main className="flex-1">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <p className="ticket-code text-sm font-semibold text-muted-foreground print:hidden">
+          <p className="micro-label text-muted-foreground print:hidden">
             Universitas Mayasari Bakti
           </p>
-          <h1 className="mt-3 text-4xl font-semibold leading-tight sm:text-5xl print:hidden">
+          <h1 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.035em] md:text-5xl print:hidden">
             Label QR ruangan dan aset
           </h1>
           <div className="mt-8">

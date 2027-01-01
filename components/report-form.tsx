@@ -154,13 +154,13 @@ export function ReportForm({
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link
             href={ROUTES.ticketDetail(created.ticketCode)}
-            className="flex min-h-12 items-center justify-center rounded-md bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            className="flex min-h-12 items-center justify-center rounded-sm bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
             Cek status tiket
           </Link>
           <Link
             href={ROUTES.home}
-            className="flex min-h-12 items-center justify-center rounded-md border border-border px-6 font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="flex min-h-12 items-center justify-center rounded-sm border border-white/20 bg-white/[0.03] px-6 font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             Kembali ke beranda
           </Link>
@@ -475,7 +475,7 @@ export function ReportForm({
       <button
         type="submit"
         disabled={submitting}
-        className="min-h-12 w-full rounded-md bg-primary px-6 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="min-h-12 w-full rounded-sm bg-primary px-6 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
         {submitting ? "Mengirim laporan..." : "Kirim laporan"}
       </button>
