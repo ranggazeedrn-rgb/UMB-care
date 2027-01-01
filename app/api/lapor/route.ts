@@ -1,6 +1,20 @@
 import { getDb } from "@/db";
-import { createReport, ReportValidationError } from "@/db/reports";
-import type { ReportInput } from "@/lib/report";
+import {
+  createReport,
+  findActiveDuplicate,
+  ReportValidationError,
+} from "@/db/reports";
+import {
+  hasReportErrors,
+  validateReportInput,
+  type ReportInput,
+} from "@/lib/report";
+import {
+  clientIp,
+  isHoneypotFilled,
+  reportRateLimiter,
+} from "@/lib/rate-limit";
+import { ROUTES } from "@/config/navigation";
 import {
   PhotoValidationError,
   StorageNotConfiguredError,
@@ -48,6 +62,68 @@ export async function POST(request: Request) {
     description: field(formData, "description"),
   };
 
+  // Honeypot: field tersembunyi yang hanya diisi bot. Tolak generik
+  // tanpa membuat tiket dan tanpa memberi tahu bot alasannya.
+  if (isHoneypotFilled(formData.get("website"))) {
+    return Response.json(
+      { errors: { form: "Laporan belum bisa dikirim. Coba lagi sebentar lagi." } },
+      { status: 400 },
+    );
+  }
+
+  const validation = validateReportInput(input);
+  if (hasReportErrors(validation)) {
+    return Response.json({ errors: validation }, { status: 422 });
+  }
+
+  // Rate limit per IP + identitas pelapor (maks 3 laporan/15 menit).
+  const rateKey = `${clientIp(request)}:${input.reporterContact.trim().toLowerCase()}`;
+  const limit = reportRateLimiter.check(rateKey);
+  if (!limit.allowed) {
+    return Response.json(
+      {
+        errors: {
+          form: `Terlalu banyak laporan dari perangkat/kontak ini. Coba lagi dalam ${Math.ceil(limit.retryAfterSeconds / 60)} menit, atau cek status tiket yang sudah dibuat.`,
+        },
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      },
+    );
+  }
+
+  // Deteksi duplikat sebelum foto diunggah agar tidak ada file yatim.
+  // Hanya peringatan: pelapor boleh melanjutkan secara eksplisit.
+  if (field(formData, "confirmDuplicate") !== "1") {
+    try {
+      const duplicate = await findActiveDuplicate(
+        getDb(),
+        input.roomId,
+        input.assetId,
+      );
+      if (duplicate) {
+        return Response.json(
+          {
+            duplicate: {
+              ticketCode: duplicate.ticketCode,
+              status: duplicate.status,
+              title: duplicate.title,
+              url: ROUTES.ticketDetail(duplicate.ticketCode),
+            },
+            errors: {
+              form: `Sudah ada tiket aktif ${duplicate.ticketCode} untuk lokasi/aset ini. Periksa tiket tersebut dulu; bila masalahmu berbeda, kirim ulang dengan konfirmasi.`,
+            },
+          },
+          { status: 409 },
+        );
+      }
+    } catch {
+      // Gagal memeriksa duplikat tidak boleh memblokir laporan sah;
+      // pembuatan tiket di bawah tetap menegakkan validasi master data.
+    }
+  }
+
   let photoUrl: string | null = null;
   const photo = formData.get("photo");
   if (photo instanceof File && photo.size > 0) {
@@ -82,6 +158,7 @@ export async function POST(request: Request) {
 
   try {
     const created = await createReport(getDb(), input, photoUrl);
+    reportRateLimiter.record(rateKey);
     return Response.json(created, { status: 201 });
   } catch (error) {
     if (error instanceof ReportValidationError) {

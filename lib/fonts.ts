@@ -1,20 +1,21 @@
-import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 
 /**
- * Font sesuai DESIGN.md. Variabel CSS dipasang di app/layout.tsx lalu
- * dipetakan ke utilitas font-display dan font-sans di app/globals.css.
- * Kode tiket memakai Instrument Sans dengan tabular-nums, bukan mono.
+ * Font sesuai DESIGN.md branch design/umb-emerald. Variabel CSS dipasang
+ * di app/layout.tsx lalu dipetakan ke utilitas font-sans dan font-mono
+ * di app/globals.css. Kode tiket/aset memakai Geist Mono tabular-nums
+ * lewat utilitas ticket-code.
  */
-export const fontDisplay = Bricolage_Grotesque({
+export const fontSans = Geist({
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
-  variable: "--font-display-family",
+  variable: "--font-geist-sans",
 });
 
-export const fontBody = Instrument_Sans({
+export const fontMono = Geist_Mono({
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "600"],
   display: "swap",
-  variable: "--font-body-family",
+  variable: "--font-geist-mono",
 });

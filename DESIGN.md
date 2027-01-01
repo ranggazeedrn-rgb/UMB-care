@@ -1,95 +1,126 @@
-# UMB-Care Design Direction
+# UMB-Care Design Direction — Branch `design/umb-emerald`
 
-Dokumen ini adalah sumber arah visual untuk agen dan kontributor. Nilai teknisnya hidup di `app/globals.css`; dokumen ini menjelaskan alasannya.
+Dokumen ini adalah sumber kebenaran desain UMB-Care (lahir di branch `design/umb-emerald`, kini arah desain utama). Nilai teknisnya hidup di `app/globals.css` dan `lib/fonts.ts`; dokumen ini menjelaskan aturan dan alasannya.
 
-## Design Read
+## Referensi Visual
 
-Reading this as: landing dan workspace helpdesk fasilitas kampus untuk mahasiswa, dosen, staf, teknisi, dan admin, dengan bahasa visual monochrome yang mengambil kosakata dari signage kampus, label aset, dan tiket perbaikan, plus satu permukaan kaca sebagai fokus. Dial: **ENERGY 2 / RHYTHM 2 / MOTION 1**.
+Referensi utama branch ini adalah **Gambar 1**: layout agensi digital gelap (*dark precision tech / agency layout*) dengan ciri:
 
-## Identitas
+- Kanvas gelap dalam, hampir hitam, dengan *ambient radial glow* berwarna lembut di belakang bagian atas hero yang memudar halus ke latar.
+- Tipografi monumental yang tajam: judul besar rapat, kontras teks putih tegas melawan abu-abu redup pada kata pelengkap (*two-tone headline*).
+- Kartu kaca tipis membulat tegas (radius 16px) dengan border rambut 1px (gaya kartu `>95%` di kanan Gambar 1).
+- Micro-label dalam kurung siku `[ ... ]` dan eyebrow huruf kapital kecil ber-tracking, memakai font mono.
+- Grid garis tipis sebagai struktur section, label kurung siku di sisi kiri seperti `[ WHO WE ARE ]`.
+- Tombol membulat 12px: satu tombol putih solid, sisanya outline tipis dengan ikon panah `→`.
 
-UMB-Care adalah alat kerja, bukan produk konsumen. Dunia visualnya adalah benda-benda fisik di kampus: stiker QR di meja PC, label aset `LAB1-PC-14`, dan kode tiket `UMBC-2027-0012`. Karena itu:
+Adaptasi untuk UMB-Care (Universitas Mayasari Bakti): glow biru pada Gambar 1 diganti **hijau emerald UMB**, konten dan struktur mengikuti kebutuhan helpdesk fasilitas kampus. **Tanpa elemen 3D melayang** (keycap, kubus, ikon kaca dekoratif) dan **tanpa kolase foto** — keduanya sengaja tidak dibawa dari referensi. Foto yang dipakai adalah aset resmi UMB-Care: latar hero, satu thumbnail *dark moody* per kartu kategori, dan ilustrasi empty state; bukan kolase.
 
-- Permukaan menggunakan tinta gelap dan kertas terang dengan satu keluarga abu-abu netral. Tidak ada warna dekoratif.
-- Tipografi display grotesque yang lebar dan tegas mengangkat judul, seperti papan penunjuk arah. Isi memakai sans humanis yang tenang.
-- Garis rambut, label aset dengan angka tabular, dan nomor urut hanya dipakai saat kontennya memang berurutan.
-- Satu permukaan kaca di hero memperlihatkan "contoh tiket" di atas latar tipografi raksasa. Kaca di sini punya tugas: memisahkan specimen dari latar dan membuat informasi tetap terbaca di kedua tema.
+## Tema: Dark-Only
 
-## Dial
+Branch ini **dark-only**. Toggle tema terang dari `main` dihapus; tidak ada token terang yang dipertahankan setengah jalan. Satu-satunya pengecualian adalah halaman cetak `/qr` yang tetap berlatar putih bersih `#FFFFFF` dengan tinta hitam agar QR Code tajam dipindai. Bila branch ini nanti diadopsi dan tema terang dibutuhkan lagi, tema terang harus dirancang ulang sebagai pekerjaan tersendiri, bukan dihidupkan dari token lama.
 
-| Dial | Nilai | Alasan |
+## Sistem Warna — Prinsip 90/8/2
+
+Identitas Universitas Mayasari Bakti diterapkan dengan prinsip **90/8/2**: sekitar 90% permukaan adalah base gelap netral, sekitar 8% aksen kampus emerald, dan maksimal 2% aksen pendukung kuning emas/oranye yang hanya muncul sebagai penanda status.
+
+**Blok kuning solid `#FFB224` dihapus total** — tidak ada lagi tombol utama, logo box, atau badge besar berwarna kuning/amber solid. Token `signal` lama tidak dipakai di branch ini.
+
+### Base (~90%)
+
+| Token | Nilai | Peran |
 |---|---|---|
-| ENERGY | 2 | Judul display besar dan satu panel fokus cukup untuk terasa hadir; sisanya tenang agar formulir dan status mudah dipindai. |
-| RHYTHM | 2 | Ritme section konsisten, dengan dua jeda sengaja: hero dua kolom dan bagian cek tiket dua kolom. Daftar kategori memakai baris bergaris, bukan grid kartu. |
-| MOTION | 1 | Hanya umpan balik hover, fokus, buka/tutup menu dan accordion. Tidak ada scroll reveal; informasi tidak boleh menunggu animasi. |
+| `--background` | `#09090B` | Kanvas utama |
+| `--background-deep` | `#0A0A0C` | Permukaan panel/kartu |
+| `--glass-background` | `rgba(255,255,255,0.035)` | Permukaan kaca tipis, `backdrop-blur-md` |
+| `--glass-border` / `--border` | `rgba(255,255,255,0.10)` | Border rambut 1px |
+| `--foreground` | `#FAFAFA` | Teks utama putih tegas |
+| `--muted-foreground` | `#A1A1AA` (zinc-400) | Teks isi/deskripsi |
+| `--heading-dim` | `#52525B` (zinc-600) | Kata pelengkap *two-tone headline* saja |
 
-## Palet
+`#52525B` hanya boleh dipakai untuk kata pelengkap pada judul section besar (24px ke atas), di mana frasa inti berwarna `#FAFAFA` membawa makna utamanya. Warna ini tidak boleh dipakai untuk teks isi, label, atau informasi yang harus dibaca.
 
-Monochrome (ink, paper, abu-abu) + satu aksen fungsional `signal` (amber) untuk penanda prioritas dan status aktif. Aksen tidak dipakai untuk dekorasi.
+### Aksen Kampus (~8%): Emerald UMB
 
-| Token primitif | Nilai | Peran |
+| Token | Nilai | Peran |
 |---|---|---|
-| `--ink-950` | `#09090B` | Latar tema gelap |
-| `--ink-900` | `#101013` | Permukaan kartu gelap |
-| `--ink-850` | `#16161A` | Permukaan sekunder gelap |
-| `--ink-800` | `#1D1D22` | Permukaan muted gelap |
-| `--ink-700` | `#26262C` | Garis gelap |
-| `--paper-50` | `#FAF9F5` | Permukaan terang |
-| `--paper-100` | `#F4F2EC` | Latar tema terang |
-| `--paper-200` | `#ECE9E1` | Permukaan muted terang |
-| `--paper-300` | `#D9D5CB` | Garis terang |
-| `--grey-400` | `#A6A6AE` | Teks muted gelap |
-| `--grey-600` | `#5F5F67` | Teks muted terang |
-| `--signal-500` | `#FFB224` | Aksen fungsional (isi) |
+| `--umb-emerald` | `#10B981` | Dot aktif, indikator, aksen logo, ring fokus |
+| `--umb-emerald-strong` | `#059669` | Varian dalam untuk gradien glow |
+| `--umb-glow` | `rgba(16,185,129,0.28)` | *Ambient radial glow* di belakang atas hero, memudar ke `#09090B` |
 
-Token semantik ada di `app/globals.css` (`--background`, `--foreground`, `--card`, `--primary`, `--signal`, dan seterusnya). Komponen wajib memakai token semantik lewat utilitas Tailwind, bukan hex langsung.
+Glow hanya satu sumber cahaya ambient di hero (boleh diulang sangat tipis di section penutup), tidak menempel di setiap kartu, dan tidak boleh menenggelamkan teks: teks di atas glow tetap harus terbaca tanpa usaha.
 
-Kontras terukur (dihitung oleh `scripts/check-contrast.mjs`):
+### Tombol
 
-- Gelap: teks utama pada latar 17.46:1; teks muted pada latar 8.23:1; teks muted pada kartu 7.86:1; tombol primer 17.26:1; teks di atas signal 10.13:1.
-- Terang: teks utama pada latar 17.23:1; teks muted pada latar 5.65:1; teks muted pada kartu 6.06:1; tombol primer 18.21:1; teks di atas signal 10.13:1.
+- **Tombol utama** (`Buat laporan`, submit form, CTA primer lain): monokrom putih `#FAFAFA` dengan teks `#09090B`, radius 12px (`rounded-xl`), tinggi CTA hero 48px.
+- **Tombol sekunder** (`Cek status tiket`, CTA kecil): outline tipis ala Gambar 1 — `border border-white/20 bg-white/[0.03] text-white` — dengan ikon panah `→` bila ruangnya cukup.
+- Tidak ada tombol berwarna emerald solid dan tidak ada tombol kuning solid.
 
-## Tipografi
+### Aksen Pendukung (≤2%): Status Saja
 
-- **Display:** Bricolage Grotesque (400, 700). Dipilih karena bentuknya lebar dan sedikit tidak rata seperti huruf signage, sehingga judul punya karakter tanpa harus memakai font default industri.
-- **Body dan UI:** Instrument Sans (400, 700). Humanis, terbuka, dan enak dibaca untuk paragraf, label formulir, dan tabel. Tidak memakai Inter/Geist sebagai default.
-- Kode tiket dan kode aset memakai Instrument Sans dengan `tabular-nums` dan tracking ringan, bukan font monospace terpisah.
-- Skala: display hero `clamp(2.5rem, 7vw, 4.75rem)` dengan line-height 0.95-1.0; judul section `clamp(1.75rem, 3.2vw, 2.75rem)`; body 1rem/1.6; panjang baris maksimal sekitar 65 karakter.
-- Tidak ada eyebrow huruf kapital ber-tracking lebar, tidak ada aksen satu kata di judul.
+Kuning emas `#FACC15` dan oranye `#F97316` **khusus** untuk dot 6px + *soft pill badge* status/prioritas tiket. Bentuknya selalu pill lembut: latar warna status transparan sekitar 12–14%, teks tint terang dari warna yang sama, dot solid 6px. Tidak pernah blok solid besar.
 
-## Tata Letak
+| Status / prioritas | Warna dot | Bentuk |
+|---|---|---|
+| `DIPROSES`, prioritas `TINGGI` | Oranye `#F97316` | Soft pill oranye |
+| `MENUNGGU_SPAREPART`, prioritas `SEDANG` | Kuning emas `#FACC15` | Soft pill kuning |
+| `SELESAI`, `AKTIF` | Emerald `#10B981` | Soft pill emerald |
+| `MENUNGGU`, prioritas `RENDAH` | Zinc `#A1A1AA` | Soft pill netral |
+| `DITOLAK`, prioritas `KRITIS` | Merah `#FF7A70` | Soft pill merah |
 
-- Lebar konten maksimal `72rem` (1152px); padding samping 16px mobile, 24px tablet, 32px desktop.
-- Header sticky setinggi 64px, latar solid dengan garis bawah. Bukan kaca.
-- Mobile: tombol "Menu" berlabel membuka sheet navigasi dari kanan; target sentuh minimal 44px.
-- Hero: satu kolom di mobile, dua kolom mulai `lg`. Kolom kiri berisi pesan dan CTA, kolom kanan panel specimen kaca di atas teks raksasa "PC 14" yang samar.
-- Section kategori: daftar baris dengan garis rambut (direktori layanan), bukan kartu.
-- Alur lapor: empat langkah berurutan dengan garis penghubung vertikal di mobile dan horizontal di desktop. Nomor dipakai karena ini urutan nyata.
-- Cek tiket: dua kolom di desktop, bertumpuk di mobile; formulir di permukaan solid, bukan kaca.
-- FAQ: accordion satu kolom dengan lebar baca terbatas.
+Bintang penilaian umpan balik boleh memakai kuning emas sebagai isian kecil; itu termasuk kuota ≤2% yang sama.
 
-## Permukaan, Radius, Gerak
+Kontras pasangan token yang dipakai teks diperiksa oleh `scripts/check-contrast.mjs` (`npm run check:contrast`) dan harus lulus tanpa menurunkan ambang.
 
-- Kartu memakai garis 1px dan permukaan solid. Bayangan tidak dipakai untuk mengangkat kartu; kedalaman hanya dari perbedaan permukaan dan garis.
-- `glass-panel` hanya untuk panel contoh tiket di hero (satu elemen per halaman). Tidak boleh dipakai di navbar, sheet, kartu, dan modal sekaligus.
-- Radius: `--radius` 10px; tombol dan input 8px, kartu 10px, tag kecil 6px. Tidak ada bentuk pil untuk tombol, kartu, atau input.
-- Gerak: transisi 150-200ms untuk hover/fokus dan buka/tutup. `prefers-reduced-motion: reduce` mematikan smooth scroll dan durasi animasi.
+## Sistem Tipografi — Geist + Geist Mono
 
-## Ikon
+Dua font via `next/font/google`, dipasang di root layout dan dipetakan di `app/globals.css`:
 
-Hanya Lucide React, dipakai bila membantu arti: `Menu` (tombol menu berlabel), `Sun`/`Moon` (toggle tema), `QrCode`, `PenLine`, `Route`, `ClipboardCheck` untuk empat langkah alur lapor, `ChevronDown` bawaan accordion, `Check`/`CircleAlert` untuk umpan balik. Tidak ada ikon sparkle, bintang, kilat, atau ikon dekoratif lain.
+- `Geist` → variabel `--font-geist-sans` → utilitas `font-sans` (seluruh UI).
+- `Geist Mono` → variabel `--font-geist-mono` → utilitas `font-mono` (label dan kode).
+
+Tidak ada font display terpisah di branch ini; hierarki dibangun dari ukuran, bobot, dan tracking Geist.
+
+| Peran | Aturan |
+|---|---|
+| Navbar & breadcrumb | Geist 14px `font-medium`. Logo horizontal resmi `/logo-horizontal.png` (mark `U` putih + centang emerald + teks UMB-Care) setinggi 28px, bukan kotak kuning solid dan bukan monogram teks. Menu aktif ditandai titik emerald kecil. |
+| Eyebrow & label kurung siku | Geist Mono 11px, uppercase, `tracking-[0.08em]`. Contoh: `UNIVERSITAS MAYASARI BAKTI`, `[ CONTOH TIKET ]`, `[ KATEGORI ]`, `[ ALUR LAPOR ]`, `[ FAQ ]`. |
+| Hero headline (`/`) | Geist 36–56px responsif (`text-4xl md:text-6xl`), `font-semibold` (hindari ExtraBold kaku), `tracking-[-0.035em]`, `leading-[0.98–1.05]`. |
+| Section heading (two-tone) | Geist 24–32px, `font-semibold`, `tracking-[-0.025em]`. Frasa inti `#FAFAFA`, kata pelengkap `#52525B`. |
+| Body, deskripsi, form, FAQ | Geist 14–15px, `font-normal`/`font-medium`, `text-zinc-400`, `leading-relaxed`. Label form 14px `font-medium` warna foreground. |
+| Kode tiket, aset, KPI, timestamp | Geist Mono dengan `tabular-nums`: `UMBC-2027-0012`, `LAB1-PC-14`, `LAB-KOM-1`, timestamp timeline, counter angka. Utilitas `ticket-code` memetakan ke Geist Mono. |
+
+## Tata Letak & Komponen
+
+- Lebar konten maksimal `72rem` (1152px); padding samping 16px mobile, 24px tablet, 32px desktop. Target sentuh minimal 44px di semua kontrol.
+- **Navbar sticky**: transparan di atas foto hero (`bg-transparent backdrop-blur-md border-b border-white/[0.06]`), berubah lembut saat scroll menjadi `bg-[#09090B]/80`. Logo `/logo-horizontal.png` `h-7 w-auto object-contain`, nav Geist 14px, indikator titik emerald kecil pada menu aktif, tombol Menu `rounded-xl` berlabel "Menu" yang tetap aksesibel. Di route tanpa hero navbar tetap terbaca karena latar halaman gelap dan keadaan scroll-nya.
+- **Hero (`/`)**: foto `/hero-bg.jpg` sebagai layer absolut mulai `top: 0` di belakang navbar (`h-[560px] object-cover object-top opacity-85`), dengan overlay gradient bawah `from-transparent via-[#09090B]/40 to-[#09090B]` dan scrim kiri agar teks tetap lolos WCAG AA; glow CSS emerald hanya penguat sangat tipis di atas foto, bukan sumber cahaya kedua. Eyebrow Geist Mono `UNIVERSITAS MAYASARI BAKTI` dengan dot emerald 6px. Judul Geist besar **full putih `#FAFAFA`** dan singkat: "Fasilitas rusak, lapor di sini." Gaya *two-tone* ("kami catat sampai selesai") hidup di section kedua di bawah hero, bukan di judul hero. Hero tidak mengulang daftar kategori (itu tugas section `/#kategori` di bawahnya) agar scroll mobile singkat: judul langsung diikuti deskripsi dan CTA. Deskripsi maksimal dua kalimat pendek agar CTA tidak terdorong ke bawah, lalu CTA `rounded-xl h-12` berjarak `gap-2.5`: `Buat laporan` putih solid + `Cek status tiket` outline berpanah `→`, berdampingan di `sm:` ke atas.
+- **Kartu contoh tiket** (`UMBC-2027-0012`): adaptasi kartu `>95%` Gambar 1 — glass panel tipis `bg-white/[0.035] backdrop-blur-md border-white/[0.10]`, `rounded-2xl` padding 20px, pemisah `border-white/[0.08]`, badge `Diproses` soft pill oranye ber-dot 6px `rounded-full`, kode tiket dan `LAB1-PC-14` dalam Geist Mono `tabular-nums`, tetap berlabel `[ CONTOH TIKET ]` — tanpa badge prioritas dan tanpa caption tambahan, cukup kode, pill status, dan metadata singkat.
+- **Section di bawah hero**: *two-tone headline*, struktur grid garis tipis `border-white/[0.08]`, label kurung siku Geist Mono di sisi kiri (`[ KATEGORI ]`, `[ ALUR LAPOR ]`, `[ FAQ ]`) seperti `[ WHO WE ARE ]` di Gambar 1. Teks isi tetap `text-zinc-400`.
+- **Kartu kategori** (`/#kategori`): empat kartu `rounded-2xl overflow-hidden` kaca tipis, masing-masing dengan thumbnail foto *dark moody* `aspect-video` di bagian atas (`/categories/it-lab.jpg`, `jaringan.jpg`, `sarpras.jpg`, `kebersihan.jpg`), gradient scrim gelap dari bawah, judul divisi di atas scrim, dan zoom halus `group-hover:scale-105 duration-500`. Di bawah foto hanya satu kalimat deskripsi singkat dan aksi kecil `Laporkan →` (target sentuh ≥44px) ke `/lapor`; tanpa daftar sub-kategori dan tanpa pill prioritas di landing — detail itu hidup di form `/lapor`. Grid 2×2 di `md:` ke atas, satu kolom di mobile. Alt text bermakna; teks di bawah foto tetap terbaca AA.
+- **Halaman petugas** (`/login`, `/teknisi`, `/admin`): token yang sama — kanvas `#09090B`, kartu kaca `rounded-2xl`, tombol/input `rounded-xl`, badge `rounded-full`, Geist + Geist Mono `tabular-nums` untuk kode/counter/KPI. Tab hash memakai pill `rounded-xl` dengan counter mono. KPI ringkasan adalah kartu kaca dengan angka mono besar; grafik per bulan/divisi adalah bar emerald tipis di atas track `muted`, tanpa library grafik. Badge triage mengikuti pola soft pill status: `VALID` emerald, `PERLU_CEK` kuning emas, `INDIKASI_TES` merah lembut, selalu disertai alasan teks agar warna bukan satu-satunya penanda. Tabel tiket admin di mobile menjadi kartu bertumpuk, bukan tabel yang memaksa scroll horizontal.
+- **Route lain** (`/lapor`, `/cek-tiket/[kode]`, `/qr`): mewarisi token warna, Geist + Geist Mono, glass panel tipis, dan radius dari `app/globals.css`. Badge status selalu soft pill ber-dot `rounded-full`. Keadaan kosong (mis. tiket tidak ditemukan) menampilkan `/empty-state.jpg` 160px `rounded-2xl mix-blend-lighten` di atas pesannya agar menyatu dengan kanvas. `/qr` tetap QR vektor dinamis berlatar putih bersih `#FFFFFF` untuk cetak — tidak pernah diganti gambar statis.
+- **Radius konsisten** (modern membulat namun tegas ala Linear/Vercel): tombol dan input `rounded-xl` (12px), kartu kaca `rounded-2xl` (16px), tombol Menu dan wrapper logo `rounded-xl`, badge status `rounded-full`. Dilarang `rounded-none`/`rounded-sm` pada komponen interaktif maupun kartu. Bayangan hampir tidak dipakai; kedalaman dari foto/glow hero, perbedaan permukaan kaca, dan garis rambut.
+- Gerak hanya umpan balik hover/fokus dan buka/tutup menu/accordion (150–200ms). Tidak ada scroll reveal. `prefers-reduced-motion: reduce` mematikan smooth scroll dan durasi animasi.
+
+## Aset Gambar Resmi
+
+- `app/icon.png` (512×512): mark `U` putih + centang emerald di atas rounded-square gelap `#09090B`, favicon/app icon.
+- `public/logo-horizontal.png`: logo horizontal transparan untuk navbar gelap.
+- `public/hero-bg.jpg`: latar hero di belakang navbar; `public/og-banner.jpg` tepat 1200×630 untuk OpenGraph/Twitter `summary_large_image` (`metadataBase` dari `NEXT_PUBLIC_APP_URL` bila terisi).
+- `public/categories/*.jpg`: thumbnail empat kartu kategori. `public/empty-state.jpg`: ilustrasi keadaan kosong. `public/mockup-readme.jpg`: mockup di bagian atas README.
+- Semua gambar dirender dengan `next/image` (ukuran/`sizes` tepat, `priority` hanya untuk logo dan hero). Kontras teks di atas gambar dijaga scrim dan harus tetap WCAG AA.
+
+## Aturan Anti-Slop
+
+- Dilarang watermark teks raksasa (mis. `"PC 14"`) di belakang kartu contoh tiket.
+- Dilarang keycap/kubus 3D dekoratif, elemen 3D melayang, dan kolase foto.
+- Dilarang blok warna solid besar selain tombol putih: tidak ada panel kuning, oranye, atau emerald solid.
+- Dilarang glow di banyak elemen sekaligus dan gradien pelangi; satu glow emerald ambient adalah batasnya.
+- Dilarang statistik/testimoni karangan; contoh tiket selalu berlabel contoh.
+- Ikon hanya Lucide React bila membantu arti. Panah `→` pada CTA sekunder memakai ikon `ArrowRight` Lucide, bukan karakter teks.
 
 ## Copy
 
-- Bahasa Indonesia, kalimat aktif, kata kerja biasa, sentence case.
-- Tidak memakai em dash. Tidak memakai kata "seamless", "powerful", "solusi terbaik", atau klaim tanpa bukti.
+- Bahasa Indonesia, kalimat aktif, kata kerja biasa, sentence case (label mono uppercase adalah pengecualian tipografis).
 - CTA menyebut akibatnya: "Buat laporan", "Cek status tiket", "Coba lagi".
-- Contoh tiket diberi label "Contoh tiket" dan bukan data nyata. Tidak ada statistik atau testimoni karangan.
 - Halaman yang belum dibangun memakai label jujur "Segera hadir" dan menjelaskan isinya nanti.
-
-## Yang Sengaja Dihindari
-
-- Grid latar, orb radial, glow di banyak elemen, dan gradien warna.
-- Kartu fitur identik berjajar dan "How it works" bergaya ikon bulat.
-- Tema gelap tanpa toggle. Tema terang disediakan dan diverifikasi.
-- Semua elemen berbentuk pil, bayangan lembut di setiap komponen, dan glassmorphism di seluruh halaman.

@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import {
   normalizeReportInput,
@@ -9,6 +9,7 @@ import {
   type ReportPrefill,
 } from "@/lib/report";
 import { parseTicketCode } from "@/lib/ticket-code";
+import { evaluateTriage } from "@/lib/triage";
 import type { TicketPriority, TicketStatus } from "@/types/domain";
 import type * as schema from "./schema";
 import {
@@ -202,6 +203,43 @@ export interface CreatedReport {
  * Kategori tidak punya kolom aktif di skema PRD, jadi kategori yang ada
  * di master data dianggap aktif.
  */
+export interface ActiveDuplicate {
+  ticketCode: string;
+  status: TicketStatus;
+  title: string;
+}
+
+/**
+ * Mencari tiket aktif pada aset yang sama (atau ruangan yang sama bila
+ * tanpa aset) agar laporan kembar tidak menumpuk. Hanya peringatan:
+ * pelapor tetap boleh melanjutkan secara eksplisit.
+ */
+export async function findActiveDuplicate(
+  db: AnyDb,
+  roomId: string,
+  assetId: string | null,
+): Promise<ActiveDuplicate | null> {
+  const location = assetId
+    ? eq(tickets.assetId, assetId)
+    : and(eq(tickets.roomId, roomId), sql`${tickets.assetId} IS NULL`);
+  const rows = await db
+    .select({
+      ticketCode: tickets.ticketCode,
+      status: tickets.status,
+      title: tickets.title,
+    })
+    .from(tickets)
+    .where(
+      and(
+        location,
+        inArray(tickets.status, ["MENUNGGU", "DIPROSES", "MENUNGGU_SPAREPART"]),
+      ),
+    )
+    .orderBy(desc(tickets.createdAt))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 export async function createReport(
   db: AnyDb,
   rawInput: ReportInput,
@@ -289,6 +327,21 @@ export async function createReport(
       photoUrl,
       priority: category.defaultPriority,
       status: "MENUNGGU",
+      // Triage anti-iseng: label + alasan + saran saja, tidak pernah
+      // mengubah status/prioritas tiket secara otomatis.
+      ...(() => {
+        const triage = evaluateTriage({
+          title: input.title,
+          description: input.description,
+          hasPhoto: photoUrl !== null,
+        });
+        return {
+          triageStatus: triage.status,
+          triageReason: triage.reason,
+          triageSuggestedPriority: triage.suggestedPriority,
+          triageCheckedAt: new Date(),
+        };
+      })(),
     },
     {
       initialLog: {

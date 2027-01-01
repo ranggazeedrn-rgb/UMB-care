@@ -1,61 +1,42 @@
 // Memeriksa rasio kontras pasangan token warna yang dipakai di app/globals.css.
 // Jalankan: node scripts/check-contrast.mjs
 // Nilai di bawah harus sama dengan token semantik di app/globals.css.
+// Branch design/umb-emerald dark-only (DESIGN.md); token rgba diwakili
+// nilai efektifnya di atas kanvas #09090B.
 
-const THEMES = {
-  dark: {
-    background: "#09090B",
-    foreground: "#F2F0EA",
-    card: "#101013",
-    "card-foreground": "#F2F0EA",
-    muted: "#16161A",
-    "muted-foreground": "#A6A6AE",
-    primary: "#F2F0EA",
-    "primary-foreground": "#0B0B0D",
-    signal: "#FFB224",
-    "signal-foreground": "#1C1400",
-    destructive: "#FF7A70",
-    border: "#26262C",
-    ring: "#FFB224",
-    "status-menunggu": "#FACC15",
-    "status-menunggu-foreground": "#1C1400",
-    "status-diproses": "#FFB224",
-    "status-diproses-foreground": "#1C1400",
-    "status-menunggu-sparepart": "#F97316",
-    "status-menunggu-sparepart-foreground": "#1C0D00",
-    "status-selesai": "#10B981",
-    "status-selesai-foreground": "#04150D",
-    "status-ditolak": "#FF7A70",
-    "status-ditolak-foreground": "#2B0A08",
-  },
-  light: {
-    background: "#F4F2EC",
-    foreground: "#0E0E10",
-    card: "#FBFAF7",
-    "card-foreground": "#0E0E10",
-    muted: "#ECE9E1",
-    "muted-foreground": "#5F5F67",
-    primary: "#101012",
-    "primary-foreground": "#FBFAF7",
-    signal: "#FFB224",
-    "signal-foreground": "#1C1400",
-    destructive: "#B42318",
-    border: "#D9D5CB",
-    ring: "#B45309",
-    "status-menunggu": "#FACC15",
-    "status-menunggu-foreground": "#1C1400",
-    "status-diproses": "#FFB224",
-    "status-diproses-foreground": "#1C1400",
-    "status-menunggu-sparepart": "#F97316",
-    "status-menunggu-sparepart-foreground": "#1C0D00",
-    "status-selesai": "#10B981",
-    "status-selesai-foreground": "#04150D",
-    "status-ditolak": "#B42318",
-    "status-ditolak-foreground": "#FBFAF7",
-  },
+const TOKENS = {
+  background: "#09090B",
+  foreground: "#FAFAFA",
+  card: "#0A0A0C",
+  "card-foreground": "#FAFAFA",
+  // rgb(255 255 255 / 0.04) di atas #09090B
+  muted: "#141416",
+  "muted-foreground": "#A1A1AA",
+  primary: "#FAFAFA",
+  "primary-foreground": "#09090B",
+  destructive: "#FF7A70",
+  // rgb(255 255 255 / 0.10) di atas #09090B
+  border: "#222224",
+  ring: "#10B981",
+  "umb-emerald": "#10B981",
+  // Teks soft pill status/prioritas, dicek di atas kanvas (latar pill
+  // transparan 12-14% hanya sedikit lebih terang dari kanvas).
+  "status-menunggu-foreground": "#D4D4D8",
+  "status-diproses-foreground": "#FDBA74",
+  "status-menunggu-sparepart-foreground": "#FDE68A",
+  "status-selesai-foreground": "#6EE7B7",
+  "status-ditolak-foreground": "#FCA5A5",
+  // Dot status/prioritas: penanda grafis, ambang komponen UI 3.0.
+  "status-menunggu": "#A1A1AA",
+  "status-diproses": "#F97316",
+  "status-menunggu-sparepart": "#FACC15",
+  "status-selesai": "#10B981",
+  "status-ditolak": "#FF7A70",
 };
 
 // [teks, latar, minimum]. 4.5 untuk teks normal, 3.0 untuk batas komponen UI.
+// heading-dim #52525B sengaja tidak dicek di sini: DESIGN.md membatasinya
+// untuk kata pelengkap judul besar, bukan teks yang harus dibaca.
 const PAIRS = [
   ["foreground", "background", 4.5],
   ["foreground", "card", 4.5],
@@ -65,17 +46,21 @@ const PAIRS = [
   ["muted-foreground", "card", 4.5],
   ["muted-foreground", "muted", 4.5],
   ["primary-foreground", "primary", 4.5],
-  ["signal-foreground", "signal", 4.5],
   ["destructive", "background", 4.5],
   ["destructive", "card", 4.5],
-  // signal adalah token isi; keterbacaannya dicek lewat signal-foreground.
   ["ring", "background", 3],
+  ["umb-emerald", "background", 3],
   ["border", "background", 1.2],
-  ["status-menunggu-foreground", "status-menunggu", 4.5],
-  ["status-diproses-foreground", "status-diproses", 4.5],
-  ["status-menunggu-sparepart-foreground", "status-menunggu-sparepart", 4.5],
-  ["status-selesai-foreground", "status-selesai", 4.5],
-  ["status-ditolak-foreground", "status-ditolak", 4.5],
+  ["status-menunggu-foreground", "background", 4.5],
+  ["status-diproses-foreground", "background", 4.5],
+  ["status-menunggu-sparepart-foreground", "background", 4.5],
+  ["status-selesai-foreground", "background", 4.5],
+  ["status-ditolak-foreground", "background", 4.5],
+  ["status-menunggu", "background", 3],
+  ["status-diproses", "background", 3],
+  ["status-menunggu-sparepart", "background", 3],
+  ["status-selesai", "background", 3],
+  ["status-ditolak", "background", 3],
 ];
 
 function luminance(hex) {
@@ -99,16 +84,14 @@ function contrast(foreground, background) {
 
 let failed = false;
 
-for (const [themeName, tokens] of Object.entries(THEMES)) {
-  console.log(`Tema ${themeName}`);
-  for (const [text, surface, minimum] of PAIRS) {
-    const ratio = contrast(tokens[text], tokens[surface]);
-    const pass = ratio >= minimum;
-    if (!pass) failed = true;
-    console.log(
-      `  ${pass ? "LULUS" : "GAGAL"}  ${text} di atas ${surface}: ${ratio.toFixed(2)} (min ${minimum})`,
-    );
-  }
+console.log("Tema gelap (dark-only)");
+for (const [text, surface, minimum] of PAIRS) {
+  const ratio = contrast(TOKENS[text], TOKENS[surface]);
+  const pass = ratio >= minimum;
+  if (!pass) failed = true;
+  console.log(
+    `  ${pass ? "LULUS" : "GAGAL"}  ${text} di atas ${surface}: ${ratio.toFixed(2)} (min ${minimum})`,
+  );
 }
 
 if (failed) {

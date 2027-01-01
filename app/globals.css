@@ -1,15 +1,13 @@
 @import "tailwindcss";
 
 /*
- * UMB-Care design tokens.
+ * UMB-Care design tokens — branch design/umb-emerald.
  *
- * Sumber arah visual: DESIGN.md. Semua nilai warna, radius, dan permukaan
- * kaca terisolasi di file ini agar branch desain alternatif cukup mengganti
- * file ini (dan lib/fonts.ts) tanpa menyentuh komponen. Komponen wajib
- * memakai token semantik lewat utilitas Tailwind, bukan hex langsung.
- *
- * Tema gelap adalah default (class "dark" di app/layout.tsx). Token terang
- * di :root disiapkan untuk toggle tema pada tahap berikutnya.
+ * Sumber arah visual: DESIGN.md (dark precision tech / agency layout,
+ * identitas emerald Universitas Mayasari Bakti, prinsip 90/8/2).
+ * Branch ini dark-only; satu-satunya permukaan terang adalah stiker QR
+ * cetak (.qr-print). Komponen wajib memakai token semantik lewat
+ * utilitas Tailwind, bukan hex langsung.
  */
 
 @custom-variant dark (&:is(.dark *));
@@ -17,159 +15,98 @@
 :root {
   /* Primitif (DESIGN.md) */
   --ink-950: #09090b;
-  --ink-900: #101013;
-  --ink-850: #16161a;
-  --ink-800: #1d1d22;
-  --ink-700: #26262c;
-  --paper-50: #faf9f5;
-  --paper-100: #f4f2ec;
-  --paper-200: #ece9e1;
-  --paper-300: #d9d5cb;
-  --grey-400: #a6a6ae;
-  --grey-600: #5f5f67;
-  --signal-500: #ffb224;
+  --ink-900: #0a0a0c;
+  --paper-50: #fafafa;
+  --zinc-400: #a1a1aa;
+  --zinc-600: #52525b;
+  --umb-emerald: #10b981;
+  --umb-emerald-strong: #059669;
+  --umb-glow: rgb(16 185 129 / 0.28);
+  --umb-gold: #facc15;
+  --umb-orange: #f97316;
 
-  /* Aksen semantik status. Hanya untuk status/prioritas, bukan dekorasi. */
-  --emerald-500: #10b981;
-  --emerald-600: #059669;
-  --yellow-400: #facc15;
-  --orange-500: #f97316;
+  /* Radius modern membulat namun tegas (DESIGN.md): tombol/input 12px,
+     kartu kaca 16px, badge status pill penuh. */
+  --radius: 0.75rem;
 
-  --radius: 0.625rem;
-
-  /* Semantik tema terang */
-  --background: var(--paper-100);
-  --foreground: #0e0e10;
-  --card: #fbfaf7;
-  --card-foreground: #0e0e10;
-  --popover: #fbfaf7;
-  --popover-foreground: #0e0e10;
-  --primary: #101012;
-  --primary-foreground: #fbfaf7;
-  --secondary: var(--paper-200);
-  --secondary-foreground: #0e0e10;
-  --muted: var(--paper-200);
-  --muted-foreground: var(--grey-600);
-  --accent: var(--paper-200);
-  --accent-foreground: #0e0e10;
-  --destructive: #b42318;
-  --destructive-foreground: #fbfaf7;
-  --border: var(--paper-300);
-  --input: var(--paper-300);
-  /* Ring lebih gelap di tema terang agar indikator fokus terlihat;
-     signal sendiri adalah token isi dengan teks gelap di atasnya. */
-  --ring: #b45309;
-  --signal: var(--signal-500);
-  --signal-foreground: #1c1400;
-
-  /* Status tiket: pasangan isi dan teks di atasnya */
-  --status-menunggu: var(--yellow-400);
-  --status-menunggu-foreground: #1c1400;
-  --status-diproses: var(--signal-500);
-  --status-diproses-foreground: #1c1400;
-  --status-menunggu-sparepart: var(--orange-500);
-  --status-menunggu-sparepart-foreground: #1c0d00;
-  --status-selesai: var(--emerald-500);
-  --status-selesai-foreground: #04150d;
-  --status-ditolak: var(--destructive);
-  --status-ditolak-foreground: var(--destructive-foreground);
-
-  /* Prioritas tiket */
-  --priority-rendah: var(--muted);
-  --priority-rendah-foreground: var(--muted-foreground);
-  --priority-sedang: var(--yellow-400);
-  --priority-sedang-foreground: #1c1400;
-  --priority-tinggi: var(--orange-500);
-  --priority-tinggi-foreground: #1c0d00;
-  --priority-kritis: var(--destructive);
-  --priority-kritis-foreground: var(--destructive-foreground);
-
-  /* Permukaan kaca tipis: satu elemen fokus per halaman (DESIGN.md) */
-  --glass-background: rgb(251 250 247 / 0.72);
-  --glass-foreground: #0e0e10;
-  --glass-border: rgb(14 14 16 / 0.12);
-  --glass-blur: 14px;
-  --glass-shadow: 0 18px 50px rgb(14 14 16 / 0.14);
-
-  /* Token shadcn tambahan, dipetakan ke palet yang sama */
-  --chart-1: var(--signal-500);
-  --chart-2: var(--emerald-600);
-  --chart-3: var(--orange-500);
-  --chart-4: var(--grey-600);
-  --chart-5: var(--ink-700);
-  --sidebar: var(--paper-50);
-  --sidebar-foreground: #0e0e10;
-  --sidebar-primary: #101012;
-  --sidebar-primary-foreground: #fbfaf7;
-  --sidebar-accent: var(--paper-200);
-  --sidebar-accent-foreground: #0e0e10;
-  --sidebar-border: var(--paper-300);
-  --sidebar-ring: var(--signal-500);
-}
-
-.dark {
-  /* Semantik tema gelap (default) */
+  /* Semantik (dark-only) */
   --background: var(--ink-950);
-  --foreground: #f2f0ea;
+  --foreground: var(--paper-50);
   --card: var(--ink-900);
-  --card-foreground: #f2f0ea;
-  --popover: var(--ink-850);
-  --popover-foreground: #f2f0ea;
-  --primary: #f2f0ea;
-  --primary-foreground: #0b0b0d;
-  --secondary: var(--ink-800);
-  --secondary-foreground: #f2f0ea;
-  --muted: var(--ink-850);
-  --muted-foreground: var(--grey-400);
-  --accent: var(--ink-800);
-  --accent-foreground: #f2f0ea;
+  --card-foreground: var(--paper-50);
+  --popover: #101013;
+  --popover-foreground: var(--paper-50);
+  --primary: var(--paper-50);
+  --primary-foreground: var(--ink-950);
+  --secondary: rgb(255 255 255 / 0.03);
+  --secondary-foreground: var(--paper-50);
+  --muted: rgb(255 255 255 / 0.04);
+  --muted-foreground: var(--zinc-400);
+  --accent: rgb(255 255 255 / 0.06);
+  --accent-foreground: var(--paper-50);
   --destructive: #ff7a70;
   --destructive-foreground: #2b0a08;
-  --border: var(--ink-700);
-  --input: var(--ink-700);
-  --ring: var(--signal-500);
-  --signal: var(--signal-500);
-  --signal-foreground: #1c1400;
+  --border: rgb(255 255 255 / 0.1);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: var(--umb-emerald);
+  --heading-dim: var(--zinc-600);
 
-  --status-menunggu: var(--yellow-400);
-  --status-menunggu-foreground: #1c1400;
-  --status-diproses: var(--signal-500);
-  --status-diproses-foreground: #1c1400;
-  --status-menunggu-sparepart: var(--orange-500);
-  --status-menunggu-sparepart-foreground: #1c0d00;
-  --status-selesai: var(--emerald-500);
-  --status-selesai-foreground: #04150d;
+  /*
+   * Status tiket: soft pill ber-dot (DESIGN.md). Token dasar adalah warna
+   * dot, -soft latar pill transparan, -foreground teks tint terang.
+   * Kuning emas dan oranye hanya hidup di sini (kuota aksen <=2%).
+   */
+  --status-menunggu: var(--zinc-400);
+  --status-menunggu-soft: rgb(161 161 170 / 0.12);
+  --status-menunggu-foreground: #d4d4d8;
+  --status-diproses: var(--umb-orange);
+  --status-diproses-soft: rgb(249 115 22 / 0.14);
+  --status-diproses-foreground: #fdba74;
+  --status-menunggu-sparepart: var(--umb-gold);
+  --status-menunggu-sparepart-soft: rgb(250 204 21 / 0.12);
+  --status-menunggu-sparepart-foreground: #fde68a;
+  --status-selesai: var(--umb-emerald);
+  --status-selesai-soft: rgb(16 185 129 / 0.14);
+  --status-selesai-foreground: #6ee7b7;
   --status-ditolak: var(--destructive);
-  --status-ditolak-foreground: var(--destructive-foreground);
+  --status-ditolak-soft: rgb(255 122 112 / 0.12);
+  --status-ditolak-foreground: #fca5a5;
 
-  --priority-rendah: var(--ink-800);
-  --priority-rendah-foreground: var(--grey-400);
-  --priority-sedang: var(--yellow-400);
-  --priority-sedang-foreground: #1c1400;
-  --priority-tinggi: var(--orange-500);
-  --priority-tinggi-foreground: #1c0d00;
+  /* Prioritas tiket: pola soft pill yang sama */
+  --priority-rendah: var(--zinc-400);
+  --priority-rendah-soft: rgb(161 161 170 / 0.12);
+  --priority-rendah-foreground: #d4d4d8;
+  --priority-sedang: var(--umb-gold);
+  --priority-sedang-soft: rgb(250 204 21 / 0.12);
+  --priority-sedang-foreground: #fde68a;
+  --priority-tinggi: var(--umb-orange);
+  --priority-tinggi-soft: rgb(249 115 22 / 0.14);
+  --priority-tinggi-foreground: #fdba74;
   --priority-kritis: var(--destructive);
-  --priority-kritis-foreground: var(--destructive-foreground);
+  --priority-kritis-soft: rgb(255 122 112 / 0.12);
+  --priority-kritis-foreground: #fca5a5;
 
-  --glass-background: rgb(22 22 26 / 0.62);
-  --glass-foreground: #f2f0ea;
-  --glass-border: rgb(242 240 234 / 0.14);
-  --glass-blur: 14px;
-  --glass-shadow: 0 18px 50px rgb(0 0 0 / 0.42);
+  /* Permukaan kaca tipis (DESIGN.md) */
+  --glass-background: rgb(255 255 255 / 0.035);
+  --glass-foreground: var(--paper-50);
+  --glass-border: rgb(255 255 255 / 0.1);
+  --glass-blur: 12px;
+  --glass-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
 
-  --chart-1: var(--signal-500);
-  --chart-2: var(--emerald-500);
-  --chart-3: var(--orange-500);
-  --chart-4: var(--grey-400);
-  --chart-5: var(--paper-300);
+  /* Token shadcn tambahan, dipetakan ke palet yang sama */
+  --chart-1: var(--umb-emerald);
+  --chart-2: var(--umb-emerald-strong);
+  --chart-3: var(--umb-orange);
+  --chart-4: var(--zinc-400);
+  --chart-5: var(--zinc-600);
   --sidebar: var(--ink-900);
-  --sidebar-foreground: #f2f0ea;
-  --sidebar-primary: #f2f0ea;
-  --sidebar-primary-foreground: #0b0b0d;
-  --sidebar-accent: var(--ink-800);
-  --sidebar-accent-foreground: #f2f0ea;
-  --sidebar-border: var(--ink-700);
-  --sidebar-ring: var(--signal-500);
+  --sidebar-foreground: var(--paper-50);
+  --sidebar-primary: var(--paper-50);
+  --sidebar-primary-foreground: var(--ink-950);
+  --sidebar-accent: rgb(255 255 255 / 0.06);
+  --sidebar-accent-foreground: var(--paper-50);
+  --sidebar-border: rgb(255 255 255 / 0.1);
+  --sidebar-ring: var(--umb-emerald);
 }
 
 @theme inline {
@@ -192,27 +129,39 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-signal: var(--signal);
-  --color-signal-foreground: var(--signal-foreground);
+  --color-heading-dim: var(--heading-dim);
+  --color-umb-emerald: var(--umb-emerald);
+  --color-umb-emerald-strong: var(--umb-emerald-strong);
+  --color-umb-gold: var(--umb-gold);
+  --color-umb-orange: var(--umb-orange);
 
   --color-status-menunggu: var(--status-menunggu);
+  --color-status-menunggu-soft: var(--status-menunggu-soft);
   --color-status-menunggu-foreground: var(--status-menunggu-foreground);
   --color-status-diproses: var(--status-diproses);
+  --color-status-diproses-soft: var(--status-diproses-soft);
   --color-status-diproses-foreground: var(--status-diproses-foreground);
   --color-status-menunggu-sparepart: var(--status-menunggu-sparepart);
+  --color-status-menunggu-sparepart-soft: var(--status-menunggu-sparepart-soft);
   --color-status-menunggu-sparepart-foreground: var(--status-menunggu-sparepart-foreground);
   --color-status-selesai: var(--status-selesai);
+  --color-status-selesai-soft: var(--status-selesai-soft);
   --color-status-selesai-foreground: var(--status-selesai-foreground);
   --color-status-ditolak: var(--status-ditolak);
+  --color-status-ditolak-soft: var(--status-ditolak-soft);
   --color-status-ditolak-foreground: var(--status-ditolak-foreground);
 
   --color-priority-rendah: var(--priority-rendah);
+  --color-priority-rendah-soft: var(--priority-rendah-soft);
   --color-priority-rendah-foreground: var(--priority-rendah-foreground);
   --color-priority-sedang: var(--priority-sedang);
+  --color-priority-sedang-soft: var(--priority-sedang-soft);
   --color-priority-sedang-foreground: var(--priority-sedang-foreground);
   --color-priority-tinggi: var(--priority-tinggi);
+  --color-priority-tinggi-soft: var(--priority-tinggi-soft);
   --color-priority-tinggi-foreground: var(--priority-tinggi-foreground);
   --color-priority-kritis: var(--priority-kritis);
+  --color-priority-kritis-soft: var(--priority-kritis-soft);
   --color-priority-kritis-foreground: var(--priority-kritis-foreground);
 
   --color-chart-1: var(--chart-1);
@@ -229,15 +178,14 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: var(--font-body-family);
-  --font-display: var(--font-display-family);
-  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
-    "Liberation Mono", monospace;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
 }
 
 @layer base {
@@ -247,6 +195,7 @@
 
   html {
     scroll-padding-top: 5rem;
+    color-scheme: dark;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -266,8 +215,8 @@
   }
 
   ::selection {
-    background: var(--signal);
-    color: var(--signal-foreground);
+    background: var(--umb-emerald);
+    color: #04150d;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -283,31 +232,51 @@
 }
 
 /*
- * Satu permukaan kaca per halaman, hanya untuk panel fokus seperti contoh
- * tiket di hero. Jangan dipakai di navbar, sheet, kartu, atau modal.
+ * Ambient radial glow emerald UMB di belakang atas hero (DESIGN.md).
+ * Sejak ada foto /hero-bg.jpg, glow CSS ini hanya penguat sangat tipis
+ * di atas foto agar tidak dobel berlebihan; foto adalah sumber cahaya
+ * utamanya. Satu sumber cahaya per halaman; jangan ditempel ke kartu.
  */
+@utility hero-glow {
+  background: radial-gradient(
+    ellipse 90% 55% at 50% -10%,
+    rgb(16 185 129 / 0.1),
+    transparent 72%
+  );
+}
+
+/* Permukaan kaca tipis membulat tegas, radius kartu 16px (DESIGN.md). */
 @utility glass-panel {
   background: var(--glass-background);
   color: var(--glass-foreground);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+/* Eyebrow dan label kurung siku: Geist Mono 11px uppercase (DESIGN.md). */
+@utility micro-label {
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /*
- * Kode tiket dan kode aset: sans dengan angka tabular sesuai DESIGN.md.
- * Utilitas font-mono tetap tersedia untuk kebutuhan teknis lain.
+ * Kode tiket, kode aset, KPI, timestamp: Geist Mono tabular-nums
+ * sesuai DESIGN.md.
  */
 @utility ticket-code {
-  font-family: var(--font-body-family);
+  font-family: var(--font-geist-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
 
 /*
- * Stiker QR wajib dicetak di atas latar putih dengan tinta hitam agar
- * pemindai membacanya andal, apa pun tema layar saat mencetak.
+ * Stiker QR wajib dicetak di atas latar putih bersih dengan tinta hitam
+ * agar pemindai membacanya andal, apa pun tampilan layar saat mencetak.
  */
 @utility qr-print {
   background: #ffffff;

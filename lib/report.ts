@@ -108,9 +108,12 @@ export function validateReportInput(input: ReportInput): ReportErrors {
   }
 
   const description = input.description.trim();
-  if (description.length < 15) {
+  const meaningfulWords = description
+    .split(/[^A-Za-z0-9]+/)
+    .filter((word) => word.length >= 3);
+  if (description.length < 20 || meaningfulWords.length < 3) {
     errors.description =
-      "Jelaskan kerusakannya lebih rinci, minimal 15 karakter. Sebutkan gejala dan sejak kapan terjadi.";
+      "Jelaskan kerusakannya lebih rinci, minimal 20 karakter dan 3 kata bermakna. Sebutkan gejala dan sejak kapan terjadi.";
   } else if (description.length > REPORT_LIMITS.description) {
     errors.description = `Deskripsi maksimal ${REPORT_LIMITS.description} karakter.`;
   }

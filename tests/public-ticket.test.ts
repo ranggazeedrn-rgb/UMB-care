@@ -28,6 +28,7 @@ let db: PgliteDatabase<typeof schema>;
 before(async () => {
   client = await PGlite.create({ extensions: { pgcrypto } });
   await client.exec(await readSql("db/migrations/0001_init.sql"));
+  await client.exec(await readSql("db/migrations/0002_triage.sql"));
   await client.exec(await readSql("db/seed.sql"));
   db = drizzle(client, { schema });
 });

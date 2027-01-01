@@ -4,6 +4,7 @@ export const ROUTES = {
   home: "/",
   report: "/lapor",
   ticketDetail: (code: string) => `/cek-tiket/${encodeURIComponent(code)}`,
+  login: "/login",
   technician: "/teknisi",
   admin: "/admin",
 } as const;

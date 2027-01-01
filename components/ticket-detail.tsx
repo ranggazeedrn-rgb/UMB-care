@@ -40,7 +40,7 @@ function CopyCodeButton({ code }: { code: string }) {
       <button
         type="button"
         onClick={copy}
-        className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm font-bold transition-colors hover:bg-accent hover:text-accent-foreground"
+        className="flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
       >
         {state === "copied" ? (
           <Check aria-hidden className="h-4 w-4" />
@@ -80,7 +80,7 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
 
   return (
     <div>
-      <h2 className="font-display text-2xl font-bold leading-tight">{ticket.title}</h2>
+      <h2 className="text-2xl font-semibold leading-tight">{ticket.title}</h2>
       <p className="mt-3 max-w-2xl whitespace-pre-wrap leading-relaxed text-muted-foreground">
         {ticket.description}
       </p>
@@ -91,7 +91,7 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
             className="grid gap-1 border-t border-border py-4 last:border-b sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] sm:gap-8"
           >
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="font-bold">{value}</dd>
+            <dd className="font-semibold">{value}</dd>
           </div>
         ))}
       </dl>
@@ -102,7 +102,7 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
           <img
             src={ticket.photoUrl}
             alt="Foto bukti laporan"
-            className="max-h-[32rem] w-full rounded-lg border border-border object-contain"
+            className="max-h-[32rem] w-full rounded-2xl border border-border object-contain"
           />
           <figcaption className="mt-2 text-sm text-muted-foreground">
             Foto bukti dari pelapor.
@@ -110,8 +110,8 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
         </figure>
       ) : null}
       {ticket.resolutionNote || ticket.resolutionPhotoUrl ? (
-        <div className="mt-8 rounded-lg border border-border bg-card p-5 text-card-foreground">
-          <h3 className="font-display text-xl font-bold">Hasil perbaikan</h3>
+        <div className="mt-8 rounded-2xl border border-border bg-card p-5 text-card-foreground">
+          <h3 className="text-xl font-semibold">Hasil perbaikan</h3>
           {ticket.resolutionNote ? (
             <p className="mt-2 whitespace-pre-wrap leading-relaxed text-muted-foreground">
               {ticket.resolutionNote}
@@ -122,7 +122,7 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
             <img
               src={ticket.resolutionPhotoUrl}
               alt="Foto hasil perbaikan"
-              className="mt-4 max-h-[32rem] w-full rounded-lg border border-border object-contain"
+              className="mt-4 max-h-[32rem] w-full rounded-2xl border border-border object-contain"
             />
           ) : null}
         </div>
@@ -147,7 +147,7 @@ function Timeline({ ticket }: { ticket: PublicTicket }) {
             aria-hidden
             className={cn(
               "absolute -left-px top-1.5 h-3 w-3 -translate-x-1/2 rounded-full border-2 border-background",
-              index === ticket.logs.length - 1 ? "bg-signal" : "bg-muted-foreground",
+              index === ticket.logs.length - 1 ? "bg-umb-emerald" : "bg-muted-foreground",
             )}
           />
           <div className="flex flex-wrap items-center gap-2">
@@ -181,7 +181,7 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
     const shownRating = ticket.rating ?? rating;
     return (
       <div>
-        <h2 className="font-display text-2xl font-bold">Umpan balik terkirim</h2>
+        <h2 className="text-2xl font-semibold">Umpan balik terkirim</h2>
         <p className="mt-3 flex items-center gap-1" aria-label={`Penilaian ${shownRating} dari 5`}>
           {[1, 2, 3, 4, 5].map((value) => (
             <Star
@@ -189,11 +189,11 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
               aria-hidden
               className={cn(
                 "h-6 w-6",
-                value <= shownRating ? "fill-signal text-signal" : "text-muted-foreground",
+                value <= shownRating ? "fill-umb-gold text-umb-gold" : "text-muted-foreground",
               )}
             />
           ))}
-          <span className="ticket-code ml-2 font-bold">{shownRating}/5</span>
+          <span className="ticket-code ml-2 font-semibold">{shownRating}/5</span>
         </p>
         {(ticket.feedback || feedback) && (
           <p className="mt-3 max-w-2xl whitespace-pre-wrap leading-relaxed text-muted-foreground">
@@ -210,7 +210,7 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
   if (!canSubmitFeedback(ticket)) {
     return (
       <div>
-        <h2 className="font-display text-2xl font-bold">Umpan balik belum dibuka</h2>
+        <h2 className="text-2xl font-semibold">Umpan balik belum dibuka</h2>
         <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">
           Penilaian bisa diberikan setelah status tiket selesai. Status saat ini{" "}
           {TICKET_STATUS_LABELS[ticket.status].toLowerCase()}:{" "}
@@ -254,13 +254,13 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
 
   return (
     <form onSubmit={submit} noValidate>
-      <h2 className="font-display text-2xl font-bold">Nilai hasil perbaikan</h2>
+      <h2 className="text-2xl font-semibold">Nilai hasil perbaikan</h2>
       <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">
         Perbaikan sudah selesai. Beri penilaian 1 sampai 5 dan ulasan singkat bila
         ada yang perlu disampaikan ke divisi {ticket.divisionName}.
       </p>
       <fieldset className="mt-6">
-        <legend className="text-sm font-bold">Penilaian</legend>
+        <legend className="text-sm font-semibold">Penilaian</legend>
         <div className="mt-2 flex gap-1" role="radiogroup" aria-label="Penilaian bintang">
           {[1, 2, 3, 4, 5].map((value) => (
             <button
@@ -273,13 +273,13 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
                 setRating(value);
                 setError(null);
               }}
-              className="flex h-12 w-12 items-center justify-center rounded-md transition-colors hover:bg-accent"
+              className="flex h-12 w-12 items-center justify-center rounded-xl transition-colors hover:bg-accent"
             >
               <Star
                 aria-hidden
                 className={cn(
                   "h-7 w-7",
-                  value <= rating ? "fill-signal text-signal" : "text-muted-foreground",
+                  value <= rating ? "fill-umb-gold text-umb-gold" : "text-muted-foreground",
                 )}
               />
             </button>
@@ -287,7 +287,7 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
         </div>
       </fieldset>
       <div className="mt-6 max-w-2xl">
-        <label htmlFor="ulasan" className="text-sm font-bold">
+        <label htmlFor="ulasan" className="text-sm font-semibold">
           Ulasan <span className="font-normal text-muted-foreground">(opsional)</span>
         </label>
         <textarea
@@ -297,18 +297,18 @@ function Feedback({ ticket }: { ticket: PublicTicket }) {
           rows={4}
           maxLength={1000}
           placeholder="Contoh: PC sudah menyala normal, terima kasih."
-          className="mt-2 w-full rounded-md border border-input bg-background px-3 py-3 text-base text-foreground placeholder:text-muted-foreground"
+          className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-3 text-base text-foreground placeholder:text-muted-foreground"
         />
       </div>
       {error ? (
-        <p role="alert" className="mt-4 text-sm font-bold text-destructive">
+        <p role="alert" className="mt-4 text-sm font-semibold text-destructive">
           {error}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={submitting}
-        className="mt-6 min-h-12 rounded-md bg-signal px-6 font-bold text-signal-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-6 min-h-12 rounded-xl bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {submitting ? "Mengirim umpan balik..." : "Kirim umpan balik"}
       </button>
@@ -324,7 +324,7 @@ export function TicketDetail({ ticket }: { ticket: PublicTicket }) {
       <div className="flex flex-wrap items-center gap-3">
         <h1
           id="kode-tiket-detail"
-          className="ticket-code break-all font-display text-4xl font-bold leading-tight sm:text-5xl"
+          className="ticket-code break-all text-4xl font-semibold leading-tight sm:text-5xl"
         >
           {ticket.ticketCode}
         </h1>
@@ -355,9 +355,9 @@ export function TicketDetail({ ticket }: { ticket: PublicTicket }) {
               aria-controls={`panel-${section.id}`}
               onClick={() => selectHash(section.id)}
               className={cn(
-                "flex min-h-12 shrink-0 items-center rounded-t-md px-4 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
+                "flex min-h-12 shrink-0 items-center rounded-t-xl px-4 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
                 active
-                  ? "font-bold text-foreground underline decoration-signal decoration-2 underline-offset-8"
+                  ? "font-semibold text-foreground underline decoration-umb-emerald decoration-2 underline-offset-8"
                   : "text-muted-foreground",
               )}
             >

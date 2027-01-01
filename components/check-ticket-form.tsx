@@ -28,7 +28,7 @@ export function CheckTicketForm({ idPrefix = "cek" }: { idPrefix?: string }) {
 
   return (
     <form onSubmit={submit} noValidate>
-      <label htmlFor={inputId} className="text-sm font-bold">
+      <label htmlFor={inputId} className="text-sm font-semibold">
         Kode tiket
       </label>
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
@@ -43,17 +43,17 @@ export function CheckTicketForm({ idPrefix = "cek" }: { idPrefix?: string }) {
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="ticket-code min-h-12 flex-1 rounded-md border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground"
+          className="ticket-code min-h-12 flex-1 rounded-xl border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground"
         />
         <button
           type="submit"
-          className="min-h-12 rounded-md bg-primary px-5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+          className="min-h-12 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Cek status tiket
         </button>
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="mt-2 text-sm font-bold text-destructive">
+        <p id={errorId} role="alert" className="mt-2 text-sm font-semibold text-destructive">
           {error}
         </p>
       ) : (

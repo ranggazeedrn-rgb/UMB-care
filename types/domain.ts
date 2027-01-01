@@ -13,6 +13,9 @@ export const TICKET_STATUSES = [
 ] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
+export const TRIAGE_STATUSES = ["VALID", "PERLU_CEK", "INDIKASI_TES"] as const;
+export type TriageStatus = (typeof TRIAGE_STATUSES)[number];
+
 export const ASSET_STATUSES = ["AKTIF", "RUSAK", "PERBAIKAN", "NONAKTIF"] as const;
 export type AssetStatus = (typeof ASSET_STATUSES)[number];
 
@@ -71,4 +74,10 @@ export const ASSET_TYPE_LABELS: Record<AssetType, string> = {
   AC: "AC",
   ROUTER: "Router / Access Point",
   FURNITURE: "Furniture",
+};
+
+export const TRIAGE_STATUS_LABELS: Record<TriageStatus, string> = {
+  VALID: "Valid",
+  PERLU_CEK: "Perlu cek",
+  INDIKASI_TES: "Indikasi tes",
 };

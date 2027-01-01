@@ -44,10 +44,11 @@ export default async function ReportPage({
       <SiteHeader />
       <main className="flex-1">
         <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <p className="ticket-code text-sm font-bold text-muted-foreground">
+          <p className="micro-label flex items-center gap-2 text-muted-foreground">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-umb-emerald" />
             Universitas Mayasari Bakti
           </p>
-          <h1 className="mt-3 font-display text-4xl font-bold leading-tight sm:text-5xl">
+          <h1 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.035em] md:text-5xl">
             Buat laporan
           </h1>
           <p className="mt-4 max-w-2xl leading-relaxed text-muted-foreground">
