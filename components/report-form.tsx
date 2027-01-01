@@ -11,6 +11,7 @@ import {
   type FormEvent,
 } from "react";
 import { CircleAlert, Check, ScanLine, X } from "lucide-react";
+import { PhotoDropzone } from "@/components/photo-dropzone";
 import { AffectedCountBadge, StatusBadge } from "@/components/ticket-badges";
 import type { ReportFormData, ResolvedPrefill } from "@/db/reports";
 import { ROUTES } from "@/config/navigation";
@@ -23,6 +24,8 @@ import {
 import {
   validateReportInput,
   hasReportErrors,
+  resolveDivisionPrefill,
+  type DivisionSlug,
   type ReportErrors,
   type ReportInput,
 } from "@/lib/report";
@@ -65,15 +68,28 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
+/** Tanda kolom wajib: bintang aksen emerald, dibacakan sebagai wajib. */
+function RequiredMark() {
+  return (
+    <span aria-hidden className="ml-1 font-semibold text-umb-emerald">
+      *
+    </span>
+  );
+}
+
 export function ReportForm({
   data,
   prefill,
+  prefillDivision = null,
   storageConfigured,
 }: {
   data: ReportFormData;
   prefill: ResolvedPrefill;
+  /** Slug divisi dari kartu landing (?divisi=it-lab), bila ada. */
+  prefillDivision?: DivisionSlug | null;
   storageConfigured: boolean;
 }) {
+  const divisionPrefill = resolveDivisionPrefill(data.categories, prefillDivision);
   const router = useRouter();
   const [form, setForm] = useState<ReportInput>({
     reporterName: "",
@@ -81,7 +97,7 @@ export function ReportForm({
     buildingId: prefill.buildingId ?? "",
     roomId: prefill.roomId ?? "",
     assetId: prefill.assetId,
-    categoryId: "",
+    categoryId: divisionPrefill?.categoryId ?? "",
     title: "",
     description: "",
   });
@@ -97,6 +113,9 @@ export function ReportForm({
   const [affectedBusy, setAffectedBusy] = useState(false);
   const [affectedError, setAffectedError] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState("");
+  const [divisionFilter, setDivisionFilter] = useState<string | null>(
+    divisionPrefill?.divisionName ?? null,
+  );
 
   const prefillRoom = data.rooms.find((room) => room.id === prefill.roomId);
   // Ruangan-first: tab lantai mengikuti ruangan prefill QR; manual mulai
@@ -132,6 +151,9 @@ export function ReportForm({
   const selectedCategory = data.categories.find(
     (category) => category.id === form.categoryId,
   );
+  const visibleCategories = divisionFilter
+    ? data.categories.filter((c) => c.divisionName === divisionFilter)
+    : data.categories;
   const selectedAsset = data.assets.find((asset) => asset.id === form.assetId);
   const selectedRoom = data.rooms.find((room) => room.id === form.roomId);
   const selectedBuilding = data.buildings.find(
@@ -353,8 +375,10 @@ export function ReportForm({
     }
     setErrors(validation);
     if (hasReportErrors(validation)) {
-      (document.querySelector<HTMLElement>("[aria-invalid='true']") ??
-        document.getElementById("ruangan-grid"))?.focus();
+      requestAnimationFrame(() => {
+        (document.querySelector<HTMLElement>("[aria-invalid='true']") ??
+          document.getElementById("ruangan-grid"))?.focus();
+      });
       return;
     }
 
@@ -600,7 +624,7 @@ export function ReportForm({
           </div>
         ) : (
           <div className="mt-4">
-            <p className="font-semibold">Di ruangan mana kerusakannya?</p>
+            <p className="font-semibold">Di ruangan mana kerusakannya?<RequiredMark /></p>
             <div
               role="tablist"
               aria-label="Pilih lantai"
@@ -787,10 +811,11 @@ export function ReportForm({
 
         <div>
           <label htmlFor="kategori" className={labelClass}>
-            Kategori
+            Kategori<RequiredMark />
           </label>
           <select
             id="kategori"
+            required
             value={form.categoryId}
             onChange={(event) => update({ categoryId: event.target.value })}
             aria-invalid={errors.categoryId ? true : undefined}
@@ -798,13 +823,26 @@ export function ReportForm({
             className={cn(inputClass, "mt-2")}
           >
             <option value="">Pilih kategori masalah</option>
-            {data.categories.map((category) => (
+            {visibleCategories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name} · {category.divisionName}
               </option>
             ))}
           </select>
           <FieldError id="kategori-error" message={errors.categoryId} />
+          {divisionFilter ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Kategori difilter ke divisi {divisionFilter} dari pilihanmu di
+              beranda.{" "}
+              <button
+                type="button"
+                onClick={() => setDivisionFilter(null)}
+                className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4"
+              >
+                Tampilkan semua kategori
+              </button>
+            </p>
+          ) : null}
           {selectedCategory ? (
             <p role="status" className="mt-3 rounded-2xl bg-muted p-3 text-sm leading-relaxed">
               Laporan diarahkan ke divisi{" "}
@@ -817,10 +855,11 @@ export function ReportForm({
 
         <div>
           <label htmlFor="judul" className={labelClass}>
-            Judul laporan
+            Judul laporan<RequiredMark />
           </label>
           <input
             id="judul"
+            required
             value={form.title}
             onChange={(event) => update({ title: event.target.value })}
             placeholder="Contoh: PC 14 tidak menyala sama sekali"
@@ -834,10 +873,11 @@ export function ReportForm({
 
         <div>
           <label htmlFor="deskripsi" className={labelClass}>
-            Deskripsi kerusakan
+            Deskripsi kerusakan<RequiredMark />
           </label>
           <textarea
             id="deskripsi"
+            required
             value={form.description}
             onChange={(event) => update({ description: event.target.value })}
             placeholder="Sebutkan gejalanya, sejak kapan terjadi, dan apa yang sudah dicoba."
@@ -854,29 +894,28 @@ export function ReportForm({
           <label htmlFor="foto" className={labelClass}>
             Foto bukti <span className="font-normal text-muted-foreground">(opsional)</span>
           </label>
-          <input
-            id="foto"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(event) => {
-              const file = event.target.files?.[0] ?? null;
-              setPhoto(file);
-              setErrors((current) => {
-                const next = { ...current };
-                if (file) {
-                  const photoError = validatePhotoMeta(file);
-                  if (photoError) next.photo = photoError;
-                  else delete next.photo;
-                } else {
-                  delete next.photo;
-                }
-                return next;
-              });
-            }}
-            aria-invalid={errors.photo ? true : undefined}
-            aria-describedby={errors.photo ? "foto-error" : "foto-bantuan"}
-            className="mt-2 flex min-h-12 w-full items-center rounded-xl border border-input bg-background px-3 py-2 text-base file:mr-3 file:min-h-10 file:rounded-xl file:border-0 file:bg-secondary file:px-3 file:font-semibold file:text-secondary-foreground"
-          />
+          <div className="mt-2">
+            <PhotoDropzone
+              id="foto"
+              file={photo}
+              error={errors.photo}
+              describedBy={errors.photo ? "foto-error" : "foto-bantuan"}
+              onChange={(file) => {
+                setPhoto(file);
+                setErrors((current) => {
+                  const next = { ...current };
+                  if (file) {
+                    const photoError = validatePhotoMeta(file);
+                    if (photoError) next.photo = photoError;
+                    else delete next.photo;
+                  } else {
+                    delete next.photo;
+                  }
+                  return next;
+                });
+              }}
+            />
+          </div>
           {errors.photo ? (
             <FieldError id="foto-error" message={errors.photo} />
           ) : (
@@ -886,24 +925,6 @@ export function ReportForm({
                 : "Penyimpanan foto di server belum dikonfigurasi, jadi laporan dengan foto belum bisa dikirim. Laporan tanpa foto tetap bisa dikirim."}
             </p>
           )}
-          {photo ? (
-            <button
-              type="button"
-              onClick={() => {
-                setPhoto(null);
-                setErrors((current) => {
-                  const next = { ...current };
-                  delete next.photo;
-                  return next;
-                });
-                const input = document.getElementById("foto") as HTMLInputElement | null;
-                if (input) input.value = "";
-              }}
-              className="mt-2 flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold underline underline-offset-4"
-            >
-              Hapus foto {photo.name}
-            </button>
-          ) : null}
         </div>
       </fieldset>
 
@@ -911,10 +932,11 @@ export function ReportForm({
         <legend className="text-2xl font-semibold">Data pelapor</legend>
         <div>
           <label htmlFor="nama" className={labelClass}>
-            Nama lengkap
+            Nama lengkap<RequiredMark />
           </label>
           <input
             id="nama"
+            required
             value={form.reporterName}
             onChange={(event) => update({ reporterName: event.target.value })}
             placeholder="Nama mahasiswa, dosen, atau staf"
@@ -928,10 +950,11 @@ export function ReportForm({
         </div>
         <div>
           <label htmlFor="kontak" className={labelClass}>
-            Kontak yang bisa dihubungi
+            Kontak yang bisa dihubungi<RequiredMark />
           </label>
           <input
             id="kontak"
+            required
             value={form.reporterContact}
             onChange={(event) => update({ reporterContact: event.target.value })}
             placeholder="Email kampus atau nomor WhatsApp"

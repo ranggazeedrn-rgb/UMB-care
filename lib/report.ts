@@ -9,6 +9,51 @@ export interface ReportPrefill {
   room: string | null;
   /** Nilai mentah parameter asset yang sudah dibersihkan, atau null. */
   asset: string | null;
+  /** Slug divisi dari kartu landing (?divisi=it-lab), atau null. */
+  division: DivisionSlug | null;
+}
+
+/**
+ * Slug divisi stabil untuk tautan "Laporkan" kartu landing:
+ * /lapor?divisi=it-lab | jaringan | sarpras | kebersihan.
+ * Nama divisi harus sama persis dengan master data divisions di seed.
+ */
+export const DIVISION_SLUGS = {
+  "it-lab": "IT & Lab Komputer",
+  jaringan: "Jaringan & Wi-Fi",
+  sarpras: "Sarana & Prasarana",
+  kebersihan: "Kebersihan & Sanitasi",
+} as const;
+export type DivisionSlug = keyof typeof DIVISION_SLUGS;
+
+export function divisionSlugForName(name: string): DivisionSlug | null {
+  const entry = Object.entries(DIVISION_SLUGS).find(([, n]) => n === name);
+  return entry ? (entry[0] as DivisionSlug) : null;
+}
+
+export function parseDivisionSlug(
+  raw: string | string[] | undefined,
+): DivisionSlug | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== "string") return null;
+  const slug = value.trim().toLowerCase();
+  return slug in DIVISION_SLUGS ? (slug as DivisionSlug) : null;
+}
+
+/**
+ * Memilih kategori awal dari slug divisi: kategori pertama divisi itu
+ * (urutan master data) terpilih dan daftar kategori terfilter ke divisi
+ * tersebut; pelapor tetap bisa mengganti atau menampilkan semua.
+ * Slug tidak dikenal / divisi tanpa kategori menghasilkan null (diabaikan).
+ */
+export function resolveDivisionPrefill(
+  categories: readonly { id: string; divisionName: string }[],
+  slug: DivisionSlug | null,
+): { divisionName: string; categoryId: string } | null {
+  if (!slug) return null;
+  const divisionName = DIVISION_SLUGS[slug];
+  const first = categories.find((c) => c.divisionName === divisionName);
+  return first ? { divisionName, categoryId: first.id } : null;
 }
 
 const PREFILL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,99}$/;
@@ -29,10 +74,12 @@ export function sanitizePrefillValue(raw: string | string[] | undefined): string
 export function parseReportPrefill(params: {
   room?: string | string[];
   asset?: string | string[];
+  divisi?: string | string[];
 }): ReportPrefill {
   return {
     room: sanitizePrefillValue(params.room),
     asset: sanitizePrefillValue(params.asset),
+    division: parseDivisionSlug(params.divisi),
   };
 }
 

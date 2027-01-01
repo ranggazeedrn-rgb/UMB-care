@@ -1,4 +1,5 @@
 import type { TicketPriority } from "@/types/domain";
+import type { DivisionSlug } from "@/lib/report";
 
 export interface ServiceCategory {
   name: string;
@@ -6,6 +7,8 @@ export interface ServiceCategory {
 }
 
 export interface ServiceDivision {
+  /** Slug stabil untuk /lapor?divisi=<slug> dari kartu landing. */
+  slug: DivisionSlug;
   name: string;
   description: string;
   categories: readonly ServiceCategory[];
@@ -18,6 +21,7 @@ export interface ServiceDivision {
  */
 export const SERVICE_DIVISIONS: readonly ServiceDivision[] = [
   {
+    slug: "it-lab",
     name: "IT & Lab Komputer",
     description:
       "Menangani kerusakan PC, monitor, keyboard, mouse, dan software praktikum",
@@ -28,6 +32,7 @@ export const SERVICE_DIVISIONS: readonly ServiceDivision[] = [
     ],
   },
   {
+    slug: "jaringan",
     name: "Jaringan & Wi-Fi",
     description: "Menangani router, access point, dan kabel LAN",
     categories: [
@@ -36,6 +41,7 @@ export const SERVICE_DIVISIONS: readonly ServiceDivision[] = [
     ],
   },
   {
+    slug: "sarpras",
     name: "Sarana & Prasarana",
     description: "Menangani AC, lampu, kursi, meja, pintu, dan kebocoran",
     categories: [
@@ -47,6 +53,7 @@ export const SERVICE_DIVISIONS: readonly ServiceDivision[] = [
     ],
   },
   {
+    slug: "kebersihan",
     name: "Kebersihan & Sanitasi",
     description: "Menangani kebersihan ruangan dan toilet",
     categories: [

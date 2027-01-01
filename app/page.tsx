@@ -251,7 +251,7 @@ export default function Home() {
                         </p>
                       </div>
                       <Link
-                        href={ROUTES.report}
+                        href={`${ROUTES.report}?divisi=${division.slug}`}
                         aria-label={`Laporkan masalah ${division.name}`}
                         className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-foreground transition-colors hover:text-umb-emerald"
                       >

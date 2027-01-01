@@ -18,7 +18,11 @@ export const dynamic = "force-dynamic";
 export default async function ReportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ room?: string | string[]; asset?: string | string[] }>;
+  searchParams: Promise<{
+    room?: string | string[];
+    asset?: string | string[];
+    divisi?: string | string[];
+  }>;
 }) {
   const prefillParams = parseReportPrefill(await searchParams);
 
@@ -62,6 +66,7 @@ export default async function ReportPage({
               <ReportForm
                 data={data}
                 prefill={prefill}
+                prefillDivision={prefillParams.division}
                 storageConfigured={isStorageConfigured()}
               />
             ) : (

@@ -9,6 +9,7 @@ import {
 } from "@/config/navigation";
 import type { StaffTicket } from "@/db/staff";
 import { useHashRoute } from "@/hooks/use-hash-route";
+import { PhotoDropzone } from "@/components/photo-dropzone";
 import {
   TICKET_PRIORITIES,
   TICKET_PRIORITY_LABELS,
@@ -99,15 +100,13 @@ function TicketActionCard({
               <label htmlFor={`foto-${ticket.id}`} className={staffLabelClass}>
                 Foto bukti perbaikan (opsional)
               </label>
-              <input
-                id={`foto-${ticket.id}`}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(event) =>
-                  setPhoto(event.target.files?.[0] ?? null)
-                }
-                className="mt-1 flex min-h-11 w-full items-center rounded-xl border border-input bg-background px-3 py-1 text-sm file:mr-3 file:min-h-9 file:rounded-xl file:border-0 file:bg-secondary file:px-3 file:font-semibold file:text-secondary-foreground"
-              />
+              <div className="mt-1">
+                <PhotoDropzone
+                  id={`foto-${ticket.id}`}
+                  file={photo}
+                  onChange={setPhoto}
+                />
+              </div>
             </div>
           </div>
           <div>
