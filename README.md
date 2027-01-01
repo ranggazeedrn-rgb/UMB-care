@@ -1,5 +1,7 @@
 # UMB-Care
 
+![Mockup UMB-Care di ponsel](public/mockup-readme.jpg)
+
 Helpdesk dan pelaporan fasilitas kampus Universitas Mayasari Bakti.
 Acuan produk ada di `PRD & Skema Database UMB-Care.md`, arah visual di
 `DESIGN.md`, dan istilah domain di `GLOSSARY.md`.
