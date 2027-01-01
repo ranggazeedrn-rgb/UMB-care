@@ -85,6 +85,12 @@ export const loginRateLimiter = new SlidingWindowRateLimiter(
   15 * 60 * 1000,
 );
 
+/** Maksimal 10 kali "+1 terdampak" per 15 menit per IP. */
+export const affectedRateLimiter = new SlidingWindowRateLimiter(
+  10,
+  15 * 60 * 1000,
+);
+
 /** IP klien dari header proxy tepercaya Vercel; fallback nilai tetap. */
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");

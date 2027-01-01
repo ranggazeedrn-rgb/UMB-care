@@ -2,8 +2,9 @@ import { ROUTES } from "@/config/navigation";
 
 /**
  * Satu sumber kebenaran untuk URL stiker QR ruangan dan aset.
- * Slug QR berasal dari kolom qr_code_slug (contoh ruangan "LAB1",
- * aset PC "LAB1-PC14"), bukan kode aset bertanda hubung "LAB1-PC-14".
+ * Slug QR berasal dari kolom qr_code_slug; pada denah resmi slug sama
+ * dengan kode (ruangan "LAB-208", aset PC "LAB208-PC-14"), sehingga
+ * stiker mengarah ke /lapor?room=LAB-208 atau /lapor?asset=LAB208-PC-14.
  */
 
 export interface ReportUrlTarget {
@@ -25,7 +26,7 @@ function cleanSlug(value: string | null | undefined): string | null {
 
 /**
  * Membangun path laporan dari slug QR, contoh:
- * buildReportPath({ assetSlug: "LAB1-PC14" }) -> "/lapor?asset=LAB1-PC14"
+ * buildReportPath({ assetSlug: "LAB208-PC-14" }) -> "/lapor?asset=LAB208-PC-14"
  * Slug tidak valid dibuang, bukan diteruskan ke URL.
  */
 export function buildReportPath(target: ReportUrlTarget): string {
@@ -56,7 +57,7 @@ export function buildReportUrl(origin: string, target: ReportUrlTarget): string 
 }
 
 export interface QrLabelData {
-  /** Label besar di stiker, contoh "LAB1-PC-14" atau "Lab Komputer 1". */
+  /** Label besar di stiker, contoh "LAB208-PC-14" atau "Lab Komputer 208". */
   title: string;
   /** Baris pendukung, contoh nama ruangan dan gedung. */
   subtitle: string;
@@ -68,13 +69,20 @@ export interface QrLabelData {
 
 export function roomQrLabel(
   origin: string,
-  room: { name: string; code: string; qrCodeSlug: string; buildingName?: string },
+  room: {
+    name: string;
+    code: string;
+    qrCodeSlug: string;
+    buildingName?: string;
+    floor?: number;
+  },
 ): QrLabelData {
+  const parts = [room.code];
+  if (room.floor !== undefined) parts.push(`Lantai ${room.floor}`);
+  if (room.buildingName) parts.push(room.buildingName);
   return {
     title: room.name,
-    subtitle: room.buildingName
-      ? `${room.code} · ${room.buildingName}`
-      : room.code,
+    subtitle: parts.join(" · "),
     url: buildReportUrl(origin, { roomSlug: room.qrCodeSlug }),
     slug: room.qrCodeSlug,
   };
@@ -82,11 +90,20 @@ export function roomQrLabel(
 
 export function assetQrLabel(
   origin: string,
-  asset: { name: string; assetCode: string; qrCodeSlug: string; roomName?: string },
+  asset: {
+    name: string;
+    assetCode: string;
+    qrCodeSlug: string;
+    roomName?: string;
+    roomFloor?: number;
+  },
 ): QrLabelData {
+  const parts = [asset.name];
+  if (asset.roomName) parts.push(asset.roomName);
+  if (asset.roomFloor !== undefined) parts.push(`Lantai ${asset.roomFloor}`);
   return {
     title: asset.assetCode,
-    subtitle: asset.roomName ? `${asset.name} · ${asset.roomName}` : asset.name,
+    subtitle: parts.join(" · "),
     url: buildReportUrl(origin, { assetSlug: asset.qrCodeSlug }),
     slug: asset.qrCodeSlug,
   };

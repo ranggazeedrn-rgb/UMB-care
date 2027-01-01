@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import {
   normalizeReportInput,
@@ -10,7 +10,12 @@ import {
 } from "@/lib/report";
 import { parseTicketCode } from "@/lib/ticket-code";
 import { evaluateTriage } from "@/lib/triage";
-import type { TicketPriority, TicketStatus } from "@/types/domain";
+import type {
+  AssetType,
+  RoomType,
+  TicketPriority,
+  TicketStatus,
+} from "@/types/domain";
 import type * as schema from "./schema";
 import {
   assets,
@@ -46,6 +51,8 @@ export interface ReportFormData {
     buildingId: string;
     code: string;
     name: string;
+    floor: number;
+    roomType: RoomType;
     qrCodeSlug: string;
   }[];
   assets: {
@@ -53,6 +60,7 @@ export interface ReportFormData {
     roomId: string;
     assetCode: string;
     name: string;
+    assetType: AssetType;
     qrCodeSlug: string;
     status: string;
   }[];
@@ -71,26 +79,41 @@ export async function getReportFormData(db: AnyDb): Promise<ReportFormData> {
       .select({ id: buildings.id, code: buildings.code, name: buildings.name })
       .from(buildings)
       .orderBy(asc(buildings.code)),
+    // Hanya master aktif denah resmi; ruangan lama generik yang
+    // dinonaktifkan seed tidak ditawarkan lagi (QR lama jatuh manual).
     db
       .select({
         id: rooms.id,
         buildingId: rooms.buildingId,
         code: rooms.code,
         name: rooms.name,
+        floor: rooms.floor,
+        roomType: rooms.roomType,
         qrCodeSlug: rooms.qrCodeSlug,
       })
       .from(rooms)
-      .orderBy(asc(rooms.code)),
+      .where(eq(rooms.isActive, true))
+      .orderBy(asc(rooms.floor), asc(rooms.code)),
     db
       .select({
         id: assets.id,
         roomId: assets.roomId,
         assetCode: assets.assetCode,
         name: assets.name,
+        assetType: assets.assetType,
         qrCodeSlug: assets.qrCodeSlug,
         status: assets.status,
       })
       .from(assets)
+      .innerJoin(rooms, eq(assets.roomId, rooms.id))
+      .where(
+        and(
+          eq(assets.isActive, true),
+          eq(rooms.isActive, true),
+          // Aset nonaktif tidak ditawarkan untuk dilaporkan.
+          ne(assets.status, "NONAKTIF"),
+        ),
+      )
       .orderBy(asc(assets.assetCode)),
     db
       .select({
@@ -108,8 +131,7 @@ export async function getReportFormData(db: AnyDb): Promise<ReportFormData> {
   return {
     buildings: buildingRows,
     rooms: roomRows,
-    // Aset nonaktif tidak ditawarkan untuk dilaporkan.
-    assets: assetRows.filter((asset) => asset.status !== "NONAKTIF"),
+    assets: assetRows,
     categories: categoryRows,
   };
 }
@@ -127,8 +149,11 @@ export interface ResolvedPrefill {
 }
 
 /**
- * Mencocokkan parameter QR ke master data. Nilai parameter boleh slug QR
- * (LAB1-PC14, LAB1) atau kode (LAB1-PC-14, LAB-KOM-1), tidak peka huruf.
+ * Mencocokkan parameter QR ke master data aktif. Nilai parameter boleh
+ * slug QR atau kode (pada denah resmi keduanya sama, mis. LAB-208 dan
+ * LAB208-PC-14), tidak peka huruf. Slug/kode lama (LAB1-PC14, LAB-KOM-1)
+ * tetap dicoba dicocokkan, tetapi master lama sudah nonaktif dan tidak
+ * ada di data form, jadi QR lama jatuh ke pilihan manual + pemberitahuan.
  * Aset menang atas ruangan bila keduanya ada dan tidak cocok, karena
  * stiker aset lebih spesifik daripada stiker ruangan.
  */
@@ -207,7 +232,15 @@ export interface ActiveDuplicate {
   ticketCode: string;
   status: TicketStatus;
   title: string;
+  affectedCount: number;
 }
+
+/** Status tiket yang masih aktif untuk duplikat dan "+1 terdampak". */
+export const ACTIVE_TICKET_STATUSES = [
+  "MENUNGGU",
+  "DIPROSES",
+  "MENUNGGU_SPAREPART",
+] as const;
 
 /**
  * Mencari tiket aktif pada aset yang sama (atau ruangan yang sama bila
@@ -227,13 +260,11 @@ export async function findActiveDuplicate(
       ticketCode: tickets.ticketCode,
       status: tickets.status,
       title: tickets.title,
+      affectedCount: tickets.affectedCount,
     })
     .from(tickets)
     .where(
-      and(
-        location,
-        inArray(tickets.status, ["MENUNGGU", "DIPROSES", "MENUNGGU_SPAREPART"]),
-      ),
+      and(location, inArray(tickets.status, [...ACTIVE_TICKET_STATUSES])),
     )
     .orderBy(desc(tickets.createdAt))
     .limit(1);
@@ -262,7 +293,7 @@ export async function createReport(
       .where(eq(categories.id, input.categoryId))
       .limit(1),
     db
-      .select({ id: rooms.id, buildingId: rooms.buildingId })
+      .select({ id: rooms.id, buildingId: rooms.buildingId, isActive: rooms.isActive })
       .from(rooms)
       .where(eq(rooms.id, input.roomId))
       .limit(1),
@@ -281,6 +312,11 @@ export async function createReport(
       roomId: "Ruangan yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih lagi.",
     });
   }
+  if (!room.isActive) {
+    throw new ReportValidationError({
+      roomId: "Ruangan tersebut sudah tidak aktif. Pilih ruangan pada denah saat ini.",
+    });
+  }
   if (room.buildingId !== input.buildingId) {
     throw new ReportValidationError({
       roomId: "Ruangan tersebut tidak berada di gedung yang dipilih. Pilih ulang lokasi laporan.",
@@ -289,7 +325,12 @@ export async function createReport(
 
   if (input.assetId) {
     const assetRows = await db
-      .select({ id: assets.id, roomId: assets.roomId, status: assets.status })
+      .select({
+        id: assets.id,
+        roomId: assets.roomId,
+        status: assets.status,
+        isActive: assets.isActive,
+      })
       .from(assets)
       .where(eq(assets.id, input.assetId))
       .limit(1);
@@ -304,7 +345,7 @@ export async function createReport(
         assetId: "Aset tersebut tidak berada di ruangan yang dipilih. Pilih ulang aset atau kosongkan.",
       });
     }
-    if (asset.status === "NONAKTIF") {
+    if (!asset.isActive || asset.status === "NONAKTIF") {
       throw new ReportValidationError({
         assetId: "Aset tersebut sudah nonaktif dan tidak bisa dilaporkan.",
       });
@@ -383,6 +424,7 @@ export interface PublicTicket {
   description: string;
   status: TicketStatus;
   priority: TicketPriority;
+  affectedCount: number;
   categoryName: string;
   divisionName: string;
   buildingName: string;
@@ -416,6 +458,7 @@ export async function getPublicTicket(
       description: tickets.description,
       status: tickets.status,
       priority: tickets.priority,
+      affectedCount: tickets.affectedCount,
       categoryName: categories.name,
       divisionName: divisions.name,
       buildingName: buildings.name,
@@ -514,6 +557,87 @@ export async function submitTicketFeedback(
 }
 
 /* ------------------------------------------------------------------ */
+/* "+1 saya juga mengalami ini" (affected_count)                       */
+/* ------------------------------------------------------------------ */
+
+export interface AffectedTicketState {
+  ticketCode: string;
+  status: TicketStatus;
+  affectedCount: number;
+}
+
+/** Keadaan terdampak satu tiket tanpa mengubahnya; null bila tidak ada. */
+export async function getAffectedTicketState(
+  db: AnyDb,
+  rawCode: string,
+): Promise<AffectedTicketState | null> {
+  const parsed = parseTicketCode(rawCode);
+  if (!parsed) return null;
+  const rows = await db
+    .select({
+      ticketCode: tickets.ticketCode,
+      status: tickets.status,
+      affectedCount: tickets.affectedCount,
+    })
+    .from(tickets)
+    .where(eq(tickets.ticketCode, parsed.code))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export type IncrementAffectedResult =
+  | { ok: true; ticketCode: string; affectedCount: number }
+  | { ok: false; reason: "not-found" }
+  | {
+      ok: false;
+      reason: "not-active";
+      ticketCode: string;
+      status: TicketStatus;
+      affectedCount: number;
+    };
+
+/**
+ * Menaikkan affected_count tiket aktif secara atomik dalam satu UPDATE
+ * bersyarat, jadi klik bersamaan tidak saling menimpa. Sengaja TIDAK
+ * menulis ticket_logs: "+1" bisa datang dari banyak orang dan timeline
+ * publik tidak boleh tenggelam oleh spam entri yang sama; angka
+ * terdampaknya sendiri yang menjadi sinyal untuk petugas.
+ */
+export async function incrementAffectedCount(
+  db: AnyDb,
+  rawCode: string,
+): Promise<IncrementAffectedResult> {
+  const parsed = parseTicketCode(rawCode);
+  if (!parsed) return { ok: false, reason: "not-found" };
+
+  const updated = await db
+    .update(tickets)
+    .set({ affectedCount: sql`${tickets.affectedCount} + 1` })
+    .where(
+      and(
+        eq(tickets.ticketCode, parsed.code),
+        inArray(tickets.status, [...ACTIVE_TICKET_STATUSES]),
+      ),
+    )
+    .returning({
+      ticketCode: tickets.ticketCode,
+      affectedCount: tickets.affectedCount,
+    });
+  const row = updated[0];
+  if (row) return { ok: true, ticketCode: row.ticketCode, affectedCount: row.affectedCount };
+
+  const existing = await getAffectedTicketState(db, parsed.code);
+  if (!existing) return { ok: false, reason: "not-found" };
+  return {
+    ok: false,
+    reason: "not-active",
+    ticketCode: existing.ticketCode,
+    status: existing.status,
+    affectedCount: existing.affectedCount,
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* Master data untuk label QR                                          */
 /* ------------------------------------------------------------------ */
 
@@ -522,6 +646,7 @@ export interface QrMasterData {
     id: string;
     code: string;
     name: string;
+    floor: number;
     qrCodeSlug: string;
     buildingName: string;
   }[];
@@ -532,6 +657,7 @@ export interface QrMasterData {
     qrCodeSlug: string;
     roomName: string;
     roomCode: string;
+    roomFloor: number;
   }[];
 }
 
@@ -542,12 +668,15 @@ export async function getQrMasterData(db: AnyDb): Promise<QrMasterData> {
         id: rooms.id,
         code: rooms.code,
         name: rooms.name,
+        floor: rooms.floor,
         qrCodeSlug: rooms.qrCodeSlug,
         buildingName: buildings.name,
       })
       .from(rooms)
       .innerJoin(buildings, eq(rooms.buildingId, buildings.id))
-      .orderBy(asc(buildings.code), asc(rooms.code)),
+      // Label QR hanya untuk master aktif denah resmi.
+      .where(eq(rooms.isActive, true))
+      .orderBy(asc(rooms.floor), asc(rooms.code)),
     db
       .select({
         id: assets.id,
@@ -556,9 +685,11 @@ export async function getQrMasterData(db: AnyDb): Promise<QrMasterData> {
         qrCodeSlug: assets.qrCodeSlug,
         roomName: rooms.name,
         roomCode: rooms.code,
+        roomFloor: rooms.floor,
       })
       .from(assets)
       .innerJoin(rooms, eq(assets.roomId, rooms.id))
+      .where(and(eq(assets.isActive, true), eq(rooms.isActive, true)))
       .orderBy(asc(assets.assetCode)),
   ]);
   return { rooms: roomRows, assets: assetRows };

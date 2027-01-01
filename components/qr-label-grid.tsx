@@ -9,20 +9,22 @@ const SEED_EXAMPLES: QrMasterData = {
   rooms: [
     {
       id: "contoh-ruangan",
-      code: "LAB-KOM-1",
-      name: "Lab Komputer 1",
-      qrCodeSlug: "LAB1",
-      buildingName: "Gedung A",
+      code: "LAB-208",
+      name: "Lab Komputer 208",
+      floor: 2,
+      qrCodeSlug: "LAB-208",
+      buildingName: "Gedung Utama Universitas Mayasari Bakti",
     },
   ],
   assets: [
     {
       id: "contoh-aset",
-      assetCode: "LAB1-PC-14",
+      assetCode: "LAB208-PC-14",
       name: "PC Praktikum 14",
-      qrCodeSlug: "LAB1-PC14",
-      roomName: "Lab Komputer 1",
-      roomCode: "LAB-KOM-1",
+      qrCodeSlug: "LAB208-PC-14",
+      roomName: "Lab Komputer 208",
+      roomCode: "LAB-208",
+      roomFloor: 2,
     },
   ],
 };
@@ -57,8 +59,8 @@ export function QrLabelGrid({
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <p className="max-w-2xl leading-relaxed text-muted-foreground">
           {isExample
-            ? "Database belum terhubung, jadi yang tampil adalah contoh label dari data seed: ruangan Lab Komputer 1 dan aset LAB1-PC-14. Setelah database terhubung dan seed dijalankan, halaman ini menampilkan label seluruh ruangan dan aset."
-            : "Label ruangan dan aset dari master data. Cetak lalu tempel di ruangan dan meja PC; pemindaian membuka form laporan yang sudah terisi lokasinya."}
+            ? "Database belum terhubung, jadi yang tampil adalah contoh label dari data seed: ruangan Lab Komputer 208 dan aset LAB208-PC-14. Setelah database terhubung dan seed dijalankan, halaman ini menampilkan label seluruh ruangan dan aset aktif."
+            : "Label ruangan dan aset aktif dari master data. Cetak lalu tempel di ruangan dan meja PC; pemindaian membuka form laporan yang sudah terisi lokasinya."}
         </p>
         <PrintLabelsButton />
       </div>

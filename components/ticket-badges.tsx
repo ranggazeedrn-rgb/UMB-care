@@ -120,3 +120,30 @@ export function TriageBadge({ triage }: { triage: TriageStatus | null }) {
     />
   );
 }
+
+/**
+ * Jumlah orang terdampak ("+1 saya juga mengalami ini"). Angka mono
+ * tabular; mulai 3 orang disorot soft emerald agar petugas melihat
+ * dampak meluas, tanpa memakai warna status tiket.
+ */
+export function AffectedCountBadge({ count }: { count: number }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium tabular-nums",
+        count >= 3
+          ? "bg-status-selesai-soft text-status-selesai-foreground"
+          : "bg-muted text-muted-foreground",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "h-1.5 w-1.5 shrink-0 rounded-full",
+          count >= 3 ? "bg-umb-emerald" : "bg-muted-foreground",
+        )}
+      />
+      <span className="font-mono tabular-nums">{count}</span> terdampak
+    </span>
+  );
+}

@@ -46,7 +46,7 @@ const FAQ = [
   {
     question: "Bagaimana cara melaporkan PC lab yang rusak?",
     answer:
-      "Pindai stiker QR di meja PC tersebut. Form laporan akan terisi gedung, ruangan, dan nomor PC secara otomatis. Bila stiker rusak, buka halaman buat laporan dan pilih asetnya secara manual, contohnya LAB1-PC-14.",
+      "Pindai stiker QR di meja PC tersebut. Form laporan akan terisi gedung, ruangan, dan nomor PC secara otomatis. Bila stiker rusak, buka halaman buat laporan dan pilih ruangan lalu nomor PC-nya secara manual, contohnya LAB208-PC-14 di Lab Komputer 208 lantai 2.",
   },
   {
     question: "Siapa yang menangani laporan saya?",
@@ -186,11 +186,11 @@ export default function Home() {
               <dl className="mt-6 space-y-3 border-t border-white/[0.08] pt-5 text-sm">
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt className="text-muted-foreground">Lokasi</dt>
-                  <dd className="font-medium">Lab Komputer 1, Gedung A</dd>
+                  <dd className="font-medium">Lab Komputer 208, Lantai 2</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt className="text-muted-foreground">Aset</dt>
-                  <dd className="ticket-code font-medium">LAB1-PC-14</dd>
+                  <dd className="ticket-code font-medium">LAB208-PC-14</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt className="text-muted-foreground">Kategori</dt>

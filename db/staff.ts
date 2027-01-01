@@ -42,6 +42,7 @@ export interface StaffTicket {
   description: string;
   status: TicketStatus;
   priority: TicketPriority;
+  affectedCount: number;
   categoryName: string;
   divisionId: string;
   divisionName: string;
@@ -73,6 +74,7 @@ export async function listStaffTickets(db: AnyDb): Promise<StaffTicket[]> {
       description: tickets.description,
       status: tickets.status,
       priority: tickets.priority,
+      affectedCount: tickets.affectedCount,
       categoryName: categories.name,
       divisionId: tickets.divisionId,
       divisionName: divisions.name,
@@ -425,6 +427,7 @@ export interface MasterData {
     floor: number;
     roomType: RoomType;
     qrCodeSlug: string;
+    isActive: boolean;
   }[];
   assets: {
     id: string;
@@ -437,6 +440,7 @@ export interface MasterData {
     specs: string | null;
     qrCodeSlug: string;
     status: AssetStatus;
+    isActive: boolean;
   }[];
 }
 
@@ -453,10 +457,13 @@ export async function getMasterData(db: AnyDb): Promise<MasterData> {
         floor: rooms.floor,
         roomType: rooms.roomType,
         qrCodeSlug: rooms.qrCodeSlug,
+        isActive: rooms.isActive,
       })
       .from(rooms)
       .innerJoin(buildings, eq(rooms.buildingId, buildings.id))
-      .orderBy(asc(rooms.code)),
+      // Admin melihat semua master, termasuk yang nonaktif (denah lama),
+      // agar bisa diaudit/diaktifkan lagi; form & QR yang memfilter aktif.
+      .orderBy(asc(rooms.floor), asc(rooms.code)),
     db
       .select({
         id: assets.id,
@@ -469,6 +476,7 @@ export async function getMasterData(db: AnyDb): Promise<MasterData> {
         specs: assets.specs,
         qrCodeSlug: assets.qrCodeSlug,
         status: assets.status,
+        isActive: assets.isActive,
       })
       .from(assets)
       .innerJoin(rooms, eq(assets.roomId, rooms.id))
@@ -577,6 +585,9 @@ export async function mutateMasterData(
         return;
       }
       const values = {
+        ...(typeof payload.isActive === "boolean"
+          ? { isActive: payload.isActive }
+          : {}),
         buildingId: requiredText(payload.buildingId, "Gedung", 64),
         code: requiredText(payload.code, "Kode ruangan", 30).toUpperCase(),
         name: requiredText(payload.name, "Nama ruangan", 120),
@@ -611,6 +622,9 @@ export async function mutateMasterData(
       return;
     }
     const values = {
+      ...(typeof payload.isActive === "boolean"
+        ? { isActive: payload.isActive }
+        : {}),
       roomId: requiredText(payload.roomId, "Ruangan", 64),
       assetCode: requiredText(payload.assetCode, "Kode aset", 50).toUpperCase(),
       name: requiredText(payload.name, "Nama aset", 120),

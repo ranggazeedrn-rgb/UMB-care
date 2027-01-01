@@ -109,6 +109,7 @@ export async function POST(request: Request) {
               ticketCode: duplicate.ticketCode,
               status: duplicate.status,
               title: duplicate.title,
+              affectedCount: duplicate.affectedCount,
               url: ROUTES.ticketDetail(duplicate.ticketCode),
             },
             errors: {

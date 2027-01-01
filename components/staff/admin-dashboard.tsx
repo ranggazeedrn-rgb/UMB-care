@@ -595,6 +595,7 @@ function RoomsTab({ master }: { master: MasterData }) {
     floor: editRoom.floor ?? String(selectedRoom?.floor ?? 1),
     roomType: editRoom.roomType ?? selectedRoom?.roomType ?? "UMUM",
     qrCodeSlug: editRoom.qrCodeSlug ?? selectedRoom?.qrCodeSlug ?? "",
+    isActive: editRoom.isActive ?? String(selectedRoom?.isActive ?? true),
   };
 
   return (
@@ -628,7 +629,7 @@ function RoomsTab({ master }: { master: MasterData }) {
           <TextField id="ruang-nama" label="Nama ruangan/area" value={room.name} onChange={(name) => setRoom({ ...room, name })} />
           <TextField id="ruang-lantai" label="Lantai" value={room.floor} onChange={(floor) => setRoom({ ...room, floor })} />
           <SelectField id="ruang-tipe" label="Tipe" value={room.roomType} onChange={(roomType) => setRoom({ ...room, roomType })} options={ROOM_TYPES.map((value) => ({ value, label: ROOM_TYPE_LABELS[value] }))} />
-          <TextField id="ruang-slug" label="Slug QR (mis. LOBI1)" value={room.qrCodeSlug} onChange={(qrCodeSlug) => setRoom({ ...room, qrCodeSlug })} />
+          <TextField id="ruang-slug" label="Slug QR (mis. LOBI)" value={room.qrCodeSlug} onChange={(qrCodeSlug) => setRoom({ ...room, qrCodeSlug })} />
         </MasterForm>
       </div>
 
@@ -657,6 +658,7 @@ function RoomsTab({ master }: { master: MasterData }) {
                 ...editValues,
                 id: selectedRoom.id,
                 floor: Number(editValues.floor),
+                isActive: editValues.isActive === "true",
               })
             : Promise.resolve("Pilih ruangan dulu.")
         }
@@ -683,6 +685,7 @@ function RoomsTab({ master }: { master: MasterData }) {
         <TextField id="edit-ruang-lantai" label="Lantai" value={editValues.floor} onChange={(value) => setEditRoom({ ...editRoom, floor: value })} />
         <SelectField id="edit-ruang-tipe" label="Tipe" value={editValues.roomType} onChange={(value) => setEditRoom({ ...editRoom, roomType: value })} options={ROOM_TYPES.map((value) => ({ value, label: ROOM_TYPE_LABELS[value] }))} />
         <TextField id="edit-ruang-slug" label="Slug QR" value={editValues.qrCodeSlug} onChange={(value) => setEditRoom({ ...editRoom, qrCodeSlug: value })} />
+        <SelectField id="edit-ruang-aktif" label="Status master" value={editValues.isActive} onChange={(value) => setEditRoom({ ...editRoom, isActive: value })} options={[{ value: "true", label: "Aktif (tampil di form & QR)" }, { value: "false", label: "Nonaktif (disembunyikan)" }]} />
       </MasterForm>
 
       <div className="rounded-2xl border border-border bg-card p-5">
@@ -693,8 +696,10 @@ function RoomsTab({ master }: { master: MasterData }) {
           {master.rooms.map((row) => (
             <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
               <span>
-                <span className="ticket-code font-semibold">{row.code}</span> · {row.name} · {row.buildingName} · QR{" "}
+                <span className="ticket-code font-semibold">{row.code}</span> · {row.name} · Lantai{" "}
+                <span className="font-mono tabular-nums">{row.floor}</span> · {row.buildingName} · QR{" "}
                 <span className="ticket-code">{row.qrCodeSlug}</span>
+                {row.isActive ? "" : " · Nonaktif"}
               </span>
               <DeleteButton label={`ruangan ${row.code}`} onDelete={() => mutateMaster("room", "delete", { id: row.id })} />
             </li>
@@ -726,6 +731,7 @@ function AssetsTab({ master }: { master: MasterData }) {
     specs: edit.specs ?? selected?.specs ?? "",
     qrCodeSlug: edit.qrCodeSlug ?? selected?.qrCodeSlug ?? "",
     status: edit.status ?? selected?.status ?? "AKTIF",
+    isActive: edit.isActive ?? String(selected?.isActive ?? true),
   };
   const roomOptions = master.rooms.map((row) => ({
     value: row.id,
@@ -739,10 +745,10 @@ function AssetsTab({ master }: { master: MasterData }) {
         onSubmit={() => mutateMaster("asset", "create", { ...asset, roomId })}
       >
         <SelectField id="aset-ruang" label="Ruangan" value={roomId} onChange={setRoomId} options={roomOptions} />
-        <TextField id="aset-kode" label="Kode aset (mis. LAB1-PC-21)" value={asset.assetCode} onChange={(assetCode) => setAsset({ ...asset, assetCode })} />
+        <TextField id="aset-kode" label="Kode aset (mis. LAB208-PC-21)" value={asset.assetCode} onChange={(assetCode) => setAsset({ ...asset, assetCode })} />
         <TextField id="aset-nama" label="Nama aset" value={asset.name} onChange={(name) => setAsset({ ...asset, name })} />
         <SelectField id="aset-tipe" label="Tipe" value={asset.assetType} onChange={(assetType) => setAsset({ ...asset, assetType })} options={ASSET_TYPES.map((value) => ({ value, label: ASSET_TYPE_LABELS[value] }))} />
-        <TextField id="aset-slug" label="Slug QR (mis. LAB1-PC21)" value={asset.qrCodeSlug} onChange={(qrCodeSlug) => setAsset({ ...asset, qrCodeSlug })} />
+        <TextField id="aset-slug" label="Slug QR (mis. LAB208-PC-21)" value={asset.qrCodeSlug} onChange={(qrCodeSlug) => setAsset({ ...asset, qrCodeSlug })} />
         <SelectField id="aset-status" label="Status" value={asset.status} onChange={(status) => setAsset({ ...asset, status })} options={ASSET_STATUSES.map((value) => ({ value, label: ASSET_STATUS_LABELS[value] }))} />
         <TextField id="aset-spek" label="Spesifikasi (opsional)" value={asset.specs} required={false} onChange={(specs) => setAsset({ ...asset, specs })} />
       </MasterForm>
@@ -751,7 +757,11 @@ function AssetsTab({ master }: { master: MasterData }) {
         title="Ubah aset"
         onSubmit={() =>
           selected
-            ? mutateMaster("asset", "update", { ...values, id: selected.id })
+            ? mutateMaster("asset", "update", {
+                ...values,
+                id: selected.id,
+                isActive: values.isActive === "true",
+              })
             : Promise.resolve("Pilih aset dulu.")
         }
       >
@@ -777,6 +787,7 @@ function AssetsTab({ master }: { master: MasterData }) {
         <SelectField id="edit-aset-tipe" label="Tipe" value={values.assetType} onChange={(value) => setEdit({ ...edit, assetType: value })} options={ASSET_TYPES.map((value) => ({ value, label: ASSET_TYPE_LABELS[value] }))} />
         <TextField id="edit-aset-slug" label="Slug QR" value={values.qrCodeSlug} onChange={(value) => setEdit({ ...edit, qrCodeSlug: value })} />
         <SelectField id="edit-aset-status" label="Status" value={values.status} onChange={(value) => setEdit({ ...edit, status: value })} options={ASSET_STATUSES.map((value) => ({ value, label: ASSET_STATUS_LABELS[value] }))} />
+        <SelectField id="edit-aset-aktif" label="Status master" value={values.isActive} onChange={(value) => setEdit({ ...edit, isActive: value })} options={[{ value: "true", label: "Aktif (tampil di form & QR)" }, { value: "false", label: "Nonaktif (disembunyikan)" }]} />
         <TextField id="edit-aset-spek" label="Spesifikasi (opsional)" value={values.specs} required={false} onChange={(value) => setEdit({ ...edit, specs: value })} />
       </MasterForm>
 
@@ -790,6 +801,7 @@ function AssetsTab({ master }: { master: MasterData }) {
               <span>
                 <span className="ticket-code font-semibold">{row.assetCode}</span> · {row.name} · {row.roomName} · {ASSET_STATUS_LABELS[row.status]} · QR{" "}
                 <span className="ticket-code">{row.qrCodeSlug}</span>
+                {row.isActive ? "" : " · Nonaktif"}
               </span>
               <DeleteButton label={`aset ${row.assetCode}`} onDelete={() => mutateMaster("asset", "delete", { id: row.id })} />
             </li>

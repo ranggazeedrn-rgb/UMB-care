@@ -2,7 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { Check, Copy, Star } from "lucide-react";
-import { PriorityBadge, StatusBadge } from "@/components/ticket-badges";
+import {
+  AffectedCountBadge,
+  PriorityBadge,
+  StatusBadge,
+} from "@/components/ticket-badges";
 import { HASH_SECTIONS } from "@/config/navigation";
 import type { PublicTicket } from "@/db/reports";
 import { canSubmitFeedback } from "@/lib/ticket-view";
@@ -71,6 +75,7 @@ function DetailRows({ ticket }: { ticket: PublicTicket }) {
         ? `${ticket.assetCode}${ticket.assetName ? ` · ${ticket.assetName}` : ""}`
         : "Keluhan umum ruangan",
     ],
+    ["Terdampak", `${ticket.affectedCount} orang`],
     ["Dibuat", formatDateTime(ticket.createdAt)],
     ["Terakhir diperbarui", formatDateTime(ticket.updatedAt)],
   ];
@@ -333,6 +338,7 @@ export function TicketDetail({ ticket }: { ticket: PublicTicket }) {
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <StatusBadge status={ticket.status} />
         <PriorityBadge priority={ticket.priority} />
+        <AffectedCountBadge count={ticket.affectedCount} />
         <span className="text-sm text-muted-foreground">
           {TICKET_STATUS_DESCRIPTIONS[ticket.status]}
         </span>

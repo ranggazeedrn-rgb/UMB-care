@@ -2,7 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { PriorityBadge, StatusBadge, TriageBadge } from "@/components/ticket-badges";
+import {
+  AffectedCountBadge,
+  PriorityBadge,
+  StatusBadge,
+  TriageBadge,
+} from "@/components/ticket-badges";
 import type { StaffTicket } from "@/db/staff";
 import { cn } from "@/lib/utils";
 
@@ -117,6 +122,7 @@ export function TicketMeta({ ticket }: { ticket: StaffTicket }) {
     <div className="mt-3 flex flex-wrap items-center gap-2">
       <StatusBadge status={ticket.status} />
       <PriorityBadge priority={ticket.priority} />
+      <AffectedCountBadge count={ticket.affectedCount} />
       <TriageBadge triage={ticket.triageStatus} />
     </div>
   );
@@ -140,6 +146,18 @@ export function TicketSummary({ ticket }: { ticket: StaffTicket }) {
         <div>
           <dt className="text-muted-foreground">Aset</dt>
           <dd className="ticket-code">{ticket.assetCode ?? "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Terdampak</dt>
+          <dd
+            className={
+              ticket.affectedCount >= 3
+                ? "font-mono font-semibold tabular-nums text-status-selesai-foreground"
+                : "font-mono tabular-nums"
+            }
+          >
+            {ticket.affectedCount} orang
+          </dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Divisi</dt>
