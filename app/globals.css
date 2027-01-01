@@ -41,7 +41,8 @@
   --secondary: rgb(255 255 255 / 0.03);
   --secondary-foreground: var(--paper-50);
   --muted: rgb(255 255 255 / 0.04);
-  --muted-foreground: var(--zinc-400);
+  --foreground-secondary: var(--zinc-400);
+  --muted-foreground: var(--foreground-secondary);
   --accent: rgb(255 255 255 / 0.06);
   --accent-foreground: var(--paper-50);
   --destructive: #ff7a70;
@@ -49,7 +50,7 @@
   --border: rgb(255 255 255 / 0.1);
   --input: rgb(255 255 255 / 0.14);
   --ring: var(--umb-emerald);
-  --heading-dim: var(--zinc-600);
+  --heading-dim: var(--foreground-secondary);
 
   /*
    * Status tiket: soft pill ber-dot (DESIGN.md). Token dasar adalah warna
@@ -122,6 +123,7 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-foreground-secondary: var(--foreground-secondary);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);

@@ -12,6 +12,8 @@ const TOKENS = {
   // rgb(255 255 255 / 0.04) di atas #09090B
   muted: "#141416",
   "muted-foreground": "#A1A1AA",
+  "foreground-secondary": "#A1A1AA",
+  "heading-dim": "#A1A1AA",
   primary: "#FAFAFA",
   "primary-foreground": "#09090B",
   destructive: "#FF7A70",
@@ -35,8 +37,8 @@ const TOKENS = {
 };
 
 // [teks, latar, minimum]. 4.5 untuk teks normal, 3.0 untuk batas komponen UI.
-// heading-dim #52525B sengaja tidak dicek di sini: DESIGN.md membatasinya
-// untuk kata pelengkap judul besar, bukan teks yang harus dibaca.
+// heading-dim kini #A1A1AA (UX audit): frasa sekunder two-tone tetap
+// terbaca dan wajib lolos AA seperti teks penting lain.
 const PAIRS = [
   ["foreground", "background", 4.5],
   ["foreground", "card", 4.5],
@@ -45,6 +47,9 @@ const PAIRS = [
   ["muted-foreground", "background", 4.5],
   ["muted-foreground", "card", 4.5],
   ["muted-foreground", "muted", 4.5],
+  ["foreground-secondary", "background", 4.5],
+  ["heading-dim", "background", 4.5],
+  ["heading-dim", "card", 4.5],
   ["primary-foreground", "primary", 4.5],
   ["destructive", "background", 4.5],
   ["destructive", "card", 4.5],

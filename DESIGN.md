@@ -35,9 +35,9 @@ Identitas Universitas Mayasari Bakti diterapkan dengan prinsip **90/8/2**: sekit
 | `--glass-border` / `--border` | `rgba(255,255,255,0.10)` | Border rambut 1px |
 | `--foreground` | `#FAFAFA` | Teks utama putih tegas |
 | `--muted-foreground` | `#A1A1AA` (zinc-400) | Teks isi/deskripsi |
-| `--heading-dim` | `#52525B` (zinc-600) | Kata pelengkap *two-tone headline* saja |
+| `--heading-dim` | `#A1A1AA` (zinc-400, `--foreground-secondary`) | Kata pelengkap *two-tone headline* saja |
 
-`#52525B` hanya boleh dipakai untuk kata pelengkap pada judul section besar (24px ke atas), di mana frasa inti berwarna `#FAFAFA` membawa makna utamanya. Warna ini tidak boleh dipakai untuk teks isi, label, atau informasi yang harus dibaca.
+Kata pelengkap two-tone memakai `#A1A1AA` agar tetap redup dibanding frasa inti `#FAFAFA` tetapi lolos WCAG AA (UX audit); `#52525B` tidak dipakai untuk teks penting apa pun karena rasionya hanya ~2,68:1 di atas `#09090B`.
 
 ### Aksen Kampus (~8%): Emerald UMB
 
@@ -85,7 +85,7 @@ Tidak ada font display terpisah di branch ini; hierarki dibangun dari ukuran, bo
 | Navbar & breadcrumb | Geist 14px `font-medium`. Logo horizontal resmi `/logo-horizontal.png` (mark `U` putih + centang emerald + teks UMB-Care) setinggi 28px, bukan kotak kuning solid dan bukan monogram teks. Menu aktif ditandai titik emerald kecil. |
 | Eyebrow & label kurung siku | Geist Mono 11px, uppercase, `tracking-[0.08em]`. Contoh: `UNIVERSITAS MAYASARI BAKTI`, `[ CONTOH TIKET ]`, `[ KATEGORI ]`, `[ ALUR LAPOR ]`, `[ FAQ ]`. |
 | Hero headline (`/`) | Geist 36–56px responsif (`text-4xl md:text-6xl`), `font-semibold` (hindari ExtraBold kaku), `tracking-[-0.035em]`, `leading-[0.98–1.05]`. |
-| Section heading (two-tone) | Geist 24–32px, `font-semibold`, `tracking-[-0.025em]`. Frasa inti `#FAFAFA`, kata pelengkap `#52525B`. |
+| Section heading (two-tone) | Geist 24–32px, `font-semibold`, `tracking-[-0.025em]`. Frasa inti `#FAFAFA`, kata pelengkap `#A1A1AA`. |
 | Body, deskripsi, form, FAQ | Geist 14–15px, `font-normal`/`font-medium`, `text-zinc-400`, `leading-relaxed`. Label form 14px `font-medium` warna foreground. |
 | Kode tiket, aset, KPI, timestamp | Geist Mono dengan `tabular-nums`: `UMBC-2027-0012`, `LAB208-PC-14`, `LAB-208`, timestamp timeline, counter angka. Utilitas `ticket-code` memetakan ke Geist Mono. |
 
