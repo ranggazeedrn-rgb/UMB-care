@@ -10,7 +10,14 @@ import type { QrLabelData } from "@/lib/qr";
  * utilitas qr-print, apa pun tema layar, agar pemindai andal.
  * Aksi per label (cetak satuan / unduh PNG) tidak ikut tercetak.
  */
-export function QrLabel({ label }: { label: QrLabelData }) {
+export function QrLabel({
+  label,
+  actionsDisabled = false,
+}: {
+  label: QrLabelData;
+  /** Nonaktifkan cetak satuan/unduh (mis. label contoh). */
+  actionsDisabled?: boolean;
+}) {
   const figureRef = useRef<HTMLElement>(null);
 
   const printSingle = () => {
@@ -104,7 +111,8 @@ export function QrLabel({ label }: { label: QrLabelData }) {
         <button
           type="button"
           onClick={printSingle}
-          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.03] px-3 text-sm font-medium transition-colors hover:bg-accent"
+          disabled={actionsDisabled}
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.03] px-3 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Printer aria-hidden className="h-4 w-4" />
           Cetak label ini
@@ -112,7 +120,8 @@ export function QrLabel({ label }: { label: QrLabelData }) {
         <button
           type="button"
           onClick={downloadPng}
-          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.03] px-3 text-sm font-medium transition-colors hover:bg-accent"
+          disabled={actionsDisabled}
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.03] px-3 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Download aria-hidden className="h-4 w-4" />
           Unduh PNG
@@ -122,12 +131,19 @@ export function QrLabel({ label }: { label: QrLabelData }) {
   );
 }
 
-export function PrintLabelsButton({ count }: { count?: number }) {
+export function PrintLabelsButton({
+  count,
+  disabled = false,
+}: {
+  count?: number;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={() => window.print()}
-      className="min-h-12 rounded-xl bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 print:hidden"
+      disabled={disabled}
+      className="min-h-12 rounded-xl bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 print:hidden"
     >
       {count !== undefined ? `Cetak ${count} label terfilter` : "Cetak label"}
     </button>

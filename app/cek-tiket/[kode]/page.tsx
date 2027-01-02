@@ -7,6 +7,7 @@ import { TicketDetail } from "@/components/ticket-detail";
 import { DatabaseUnavailable } from "@/components/unavailable";
 import { getDb } from "@/db";
 import { getPublicTicket, type PublicTicket } from "@/db/reports";
+import { loadDbValue } from "@/lib/db-result";
 import { parseTicketCode } from "@/lib/ticket-code";
 
 export const dynamic = "force-dynamic";
@@ -75,14 +76,22 @@ export default async function TicketPage({
   const rawCode = decodeURIComponent(kode);
   const parsed = parseTicketCode(rawCode);
 
+  // Bedakan tiket tidak ditemukan dari gangguan database (audit L2):
+  // yang pertama menampilkan not-found, yang kedua fallback jujur.
   let ticket: PublicTicket | null = null;
   let databaseReady = false;
+  let loadFailed = false;
   if (parsed && process.env.DATABASE_URL) {
-    try {
-      ticket = await getPublicTicket(getDb(), parsed.code);
+    const result = await loadDbValue("status tiket publik", () =>
+      getPublicTicket(getDb(), parsed.code),
+    );
+    if (result.state === "ok") {
+      ticket = result.value;
       databaseReady = true;
-    } catch {
-      databaseReady = false;
+    } else if (result.state === "not-found") {
+      databaseReady = true;
+    } else {
+      loadFailed = true;
     }
   }
 
@@ -97,7 +106,12 @@ export default async function TicketPage({
           ) : !databaseReady ? (
             <DatabaseUnavailable
               title="Status tiket belum bisa dimuat"
-              body="Database UMB-Care belum terhubung di server ini, jadi status tiket belum bisa diperiksa. Kode tiketmu tetap berlaku. Coba lagi nanti, atau hubungi admin kampus."
+              body={
+                loadFailed
+                  ? "Layanan database sementara tidak tersedia, silakan coba lagi sebentar lagi. Kode tiketmu tetap berlaku — ini bukan berarti tiketmu tidak ditemukan."
+                  : "Database UMB-Care belum terhubung di server ini, jadi status tiket belum bisa diperiksa. Kode tiketmu tetap berlaku. Coba lagi nanti, atau hubungi admin kampus."
+              }
+              retryHref={`/cek-tiket/${encodeURIComponent(rawCode)}`}
             />
           ) : ticket ? (
             <TicketDetail ticket={ticket} />

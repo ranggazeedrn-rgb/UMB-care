@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
 } from "react";
 import { CircleAlert, Check, ScanLine, X } from "lucide-react";
@@ -15,6 +16,10 @@ import { PhotoDropzone } from "@/components/photo-dropzone";
 import { AffectedCountBadge, StatusBadge } from "@/components/ticket-badges";
 import type { ReportFormData, ResolvedPrefill } from "@/db/reports";
 import { ROUTES } from "@/config/navigation";
+import {
+  detectCameraScanMode,
+  type CameraScanMode,
+} from "@/lib/camera-support";
 import { validatePhotoMeta } from "@/lib/photo";
 import {
   matchPcAsset,
@@ -123,6 +128,13 @@ export function ReportForm({
   const [floorTab, setFloorTab] = useState<number>(prefillRoom?.floor ?? 1);
   const [pickingRoom, setPickingRoom] = useState<boolean>(!prefill.roomId);
   const [scanOpen, setScanOpen] = useState(false);
+  // Dukungan kamera dideteksi setelah mount (hindari hydration mismatch):
+  // null = belum diketahui, grid manual selalu tampil sebagai fallback.
+  const cameraMode = useSyncExternalStore<CameraScanMode | null>(
+    useCallback(() => () => {}, []),
+    detectCameraScanMode,
+    () => null,
+  );
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanNotice, setScanNotice] = useState<string | null>(null);
   const [pendingMoveAsset, setPendingMoveAsset] = useState<AssetOption | null>(
@@ -521,20 +533,32 @@ export function ReportForm({
 
             {isLab && !selectedAsset ? (
               <div className="mt-5">
-                {!scanOpen ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setScanError(null);
-                      setScanNotice(null);
-                      setPendingMoveAsset(null);
-                      setScanOpen(true);
-                    }}
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto"
-                  >
-                    <ScanLine aria-hidden className="h-5 w-5" />
-                    Scan QR PC
-                  </button>
+                {cameraMode === "manual-only" ? (
+                  <p className="rounded-xl border border-white/[0.12] bg-white/[0.03] p-4 text-sm leading-relaxed text-muted-foreground">
+                    Kamera tidak tersedia di perangkat/peramban ini, jadi
+                    pemindaian QR tidak ditampilkan. Pilih nomor PC manual
+                    di bawah.
+                  </p>
+                ) : !scanOpen ? (
+                  cameraMode ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setScanError(null);
+                        setScanNotice(null);
+                        setPendingMoveAsset(null);
+                        setScanOpen(true);
+                      }}
+                      className={
+                        cameraMode === "scan-primary"
+                          ? "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto"
+                          : "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.03] px-6 font-medium transition-colors hover:bg-accent sm:w-auto"
+                      }
+                    >
+                      <ScanLine aria-hidden className="h-5 w-5" />
+                      Scan QR PC
+                    </button>
+                  ) : null
                 ) : (
                   <div>
                     <div
@@ -553,7 +577,9 @@ export function ReportForm({
                 )}
 
                 <p className="mt-5 text-sm font-semibold">
-                  Atau pilih nomor PC manual
+                  {cameraMode === "manual-only"
+                    ? "Pilih nomor PC"
+                    : "Atau pilih nomor PC manual"}
                 </p>
                 <div
                   role="group"

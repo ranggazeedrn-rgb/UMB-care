@@ -1107,7 +1107,11 @@ export function AdminDashboard({
             <QrLabelGrid
               data={qrData}
               configuredOrigin={configuredOrigin}
-              isExample={false}
+              loadState={
+                qrData.rooms.length === 0 && qrData.assets.length === 0
+                  ? "empty"
+                  : "ready"
+              }
             />
           </div>
         ) : null}

@@ -5,6 +5,7 @@ import { TechnicianWorkspace } from "@/components/staff/technician-workspace";
 import { DatabaseUnavailable } from "@/components/unavailable";
 import { getDb } from "@/db";
 import { listDivisions, listStaffTickets } from "@/db/staff";
+import { DATABASE_UNAVAILABLE_MESSAGE, loadDbValue } from "@/lib/db-result";
 import { checkStaffAccess, redirectToLogin } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -69,17 +70,21 @@ async function TechnicianData({
   userDivisionId: string | null;
   isAdmin: boolean;
 }) {
-  const data = await loadTechnicianData(isAdmin, userDivisionId);
-  if (!data) {
+  const result = await loadDbValue("data workspace teknisi", () =>
+    loadTechnicianData(isAdmin, userDivisionId),
+  );
+  if (result.state !== "ok") {
     return (
       <div className="mt-8">
         <DatabaseUnavailable
           title="Data tiket belum bisa dimuat"
-          body="Database tidak terjangkau saat ini. Coba muat ulang sebentar lagi."
+          body={DATABASE_UNAVAILABLE_MESSAGE}
+          retryHref="/teknisi"
         />
       </div>
     );
   }
+  const data = result.value;
   return (
     <TechnicianWorkspace
       tickets={data.tickets}
@@ -94,19 +99,15 @@ async function loadTechnicianData(
   isAdmin: boolean,
   userDivisionId: string | null,
 ) {
-  try {
-    const db = getDb();
-    const [tickets, divisions] = await Promise.all([
-      // Isolasi divisi ditegakkan di server: teknisi hanya menerima
-      // tiket divisinya (tanpa divisi = daftar kosong), admin semua.
-      listStaffTickets(
-        db,
-        isAdmin ? {} : { restrictToDivisionId: userDivisionId },
-      ),
-      listDivisions(db),
-    ]);
-    return { tickets, divisions };
-  } catch {
-    return null;
-  }
+  const db = getDb();
+  const [tickets, divisions] = await Promise.all([
+    // Isolasi divisi ditegakkan di server: teknisi hanya menerima
+    // tiket divisinya (tanpa divisi = daftar kosong), admin semua.
+    listStaffTickets(
+      db,
+      isAdmin ? {} : { restrictToDivisionId: userDivisionId },
+    ),
+    listDivisions(db),
+  ]);
+  return { tickets, divisions };
 }

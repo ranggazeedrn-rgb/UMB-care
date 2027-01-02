@@ -12,6 +12,7 @@ import {
   listStaffTickets,
   listTechnicians,
 } from "@/db/staff";
+import { DATABASE_UNAVAILABLE_MESSAGE, loadDbValue } from "@/lib/db-result";
 import { checkStaffAccess, redirectToLogin } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -74,17 +75,19 @@ export default async function AdminPage() {
 }
 
 async function AdminData() {
-  const data = await loadAdminData();
-  if (!data) {
+  const result = await loadDbValue("data dashboard admin", loadAdminData);
+  if (result.state !== "ok") {
     return (
       <div className="mt-8">
         <DatabaseUnavailable
           title="Data dashboard belum bisa dimuat"
-          body="Database tidak terjangkau saat ini. Coba muat ulang sebentar lagi."
+          body={DATABASE_UNAVAILABLE_MESSAGE}
+          retryHref="/admin"
         />
       </div>
     );
   }
+  const data = result.value;
   return (
     <AdminDashboard
       summary={data.summary}
@@ -99,19 +102,15 @@ async function AdminData() {
 }
 
 async function loadAdminData() {
-  try {
-    const db = getDb();
-    const [summary, tickets, divisions, technicians, master, qrData] =
-      await Promise.all([
-        getAdminSummary(db),
-        listStaffTickets(db),
-        listDivisions(db),
-        listTechnicians(db),
-        getMasterData(db),
-        getQrMasterData(db),
-      ]);
-    return { summary, tickets, divisions, technicians, master, qrData };
-  } catch {
-    return null;
-  }
+  const db = getDb();
+  const [summary, tickets, divisions, technicians, master, qrData] =
+    await Promise.all([
+      getAdminSummary(db),
+      listStaffTickets(db),
+      listDivisions(db),
+      listTechnicians(db),
+      getMasterData(db),
+      getQrMasterData(db),
+    ]);
+  return { summary, tickets, divisions, technicians, master, qrData };
 }

@@ -150,3 +150,28 @@ export function filterQrLabels(
     return haystack.includes(query);
   });
 }
+
+/**
+ * Keadaan muat halaman label QR (temuan audit L3). "Gagal memuat DB"
+ * (`error`) harus dibedakan dari "belum ada data" (`empty`) dan dari
+ * mode contoh saat database memang belum terhubung (`example`): pada
+ * `error` label contoh tidak ditampilkan dan cetak dinonaktifkan agar
+ * petugas tidak salah mencetak QR contoh.
+ */
+export type QrLoadState = "ready" | "empty" | "example" | "error";
+
+export function qrLoadState(input: {
+  databaseConfigured: boolean;
+  loadFailed: boolean;
+  roomCount: number;
+  assetCount: number;
+}): QrLoadState {
+  if (!input.databaseConfigured) return "example";
+  if (input.loadFailed) return "error";
+  return input.roomCount === 0 && input.assetCount === 0 ? "empty" : "ready";
+}
+
+/** Cetak hanya boleh jalan untuk label asli yang berhasil dimuat. */
+export function qrPrintEnabled(state: QrLoadState): boolean {
+  return state === "ready";
+}

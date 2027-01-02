@@ -7,8 +7,10 @@ import type { QrMasterData } from "@/db/reports";
 import {
   assetQrLabel,
   filterQrLabels,
+  qrPrintEnabled,
   roomQrLabel,
   type QrLabelData,
+  type QrLoadState,
 } from "@/lib/qr";
 import { cn } from "@/lib/utils";
 
@@ -39,12 +41,14 @@ const SEED_EXAMPLES: QrMasterData = {
 export function QrLabelGrid({
   data,
   configuredOrigin,
-  isExample,
+  loadState,
 }: {
   data: QrMasterData | null;
   configuredOrigin: string | null;
-  isExample: boolean;
+  loadState: QrLoadState;
 }) {
+  const isExample = loadState === "example";
+  const printEnabled = qrPrintEnabled(loadState);
   const subscribe = useCallback(() => () => {}, []);
   const getSnapshot = useCallback(
     () => configuredOrigin ?? window.location.origin,
@@ -86,15 +90,63 @@ export function QrLabelGrid({
         : "border-white/[0.12] bg-white/[0.03] text-muted-foreground hover:text-foreground",
     );
 
+  if (loadState === "error") {
+    return (
+      <div>
+        <div
+          role="alert"
+          className="rounded-2xl border border-destructive/50 bg-destructive/10 p-5 print:hidden"
+        >
+          <p className="font-semibold">
+            Label QR belum bisa dimuat — layanan database sementara tidak
+            tersedia.
+          </p>
+          <p className="mt-2 leading-relaxed text-muted-foreground">
+            Silakan coba lagi sebentar lagi. Label contoh sengaja tidak
+            ditampilkan dan tombol cetak dinonaktifkan agar tidak ada QR
+            contoh yang salah tercetak dan ditempel.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <a
+              href="/qr"
+              className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              Coba lagi
+            </a>
+            <PrintLabelsButton count={0} disabled />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadState === "empty") {
+    return (
+      <div>
+        <div className="rounded-2xl border border-border bg-card p-5 print:hidden">
+          <p className="font-semibold">Belum ada ruangan atau aset aktif.</p>
+          <p className="mt-2 leading-relaxed text-muted-foreground">
+            Master data masih kosong, jadi belum ada label QR yang bisa
+            dicetak. Tambahkan ruangan/aset lewat dashboard admin, lalu muat
+            ulang halaman ini.
+          </p>
+          <div className="mt-4">
+            <PrintLabelsButton count={0} disabled />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <p className="max-w-2xl leading-relaxed text-muted-foreground">
           {isExample
-            ? "Database belum terhubung, jadi yang tampil adalah contoh label dari data seed: ruangan Lab Komputer 208 dan aset LAB208-PC-14. Setelah database terhubung dan seed dijalankan, halaman ini menampilkan label seluruh ruangan dan aset aktif."
+            ? "Database belum terhubung, jadi yang tampil adalah contoh label dari data seed: ruangan Lab Komputer 208 dan aset LAB208-PC-14 — contoh ini tidak bisa dicetak. Setelah database terhubung dan seed dijalankan, halaman ini menampilkan label seluruh ruangan dan aset aktif."
             : "Label ruangan dan aset aktif dari master data. Cetak lalu tempel di ruangan dan meja PC; pemindaian membuka form laporan yang sudah terisi lokasinya."}
         </p>
-        <PrintLabelsButton count={filtered.length} />
+        <PrintLabelsButton count={filtered.length} disabled={!printEnabled} />
       </div>
       {!configuredOrigin ? (
         <p className="mt-4 rounded-2xl border border-border bg-card p-4 text-sm leading-relaxed text-card-foreground print:hidden">
@@ -178,7 +230,11 @@ export function QrLabelGrid({
         filtered.length > 0 ? (
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
             {filtered.map((label) => (
-              <QrLabel key={`${label.slug}-${label.url}`} label={label} />
+              <QrLabel
+                key={`${label.slug}-${label.url}`}
+                label={label}
+                actionsDisabled={!printEnabled}
+              />
             ))}
           </div>
         ) : (

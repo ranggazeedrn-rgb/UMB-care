@@ -30,17 +30,35 @@ export function staffUnavailableReason(): string | null {
   return null;
 }
 
-export async function getCurrentStaff(): Promise<StaffUser | null> {
+type CurrentStaffResult =
+  | { state: "ok"; user: StaffUser }
+  | { state: "unauthenticated" }
+  | { state: "unavailable" };
+
+/**
+ * Memuat petugas dari cookie sesi, membedakan cookie tidak
+ * valid/kedaluwarsa (`unauthenticated`) dari gangguan database saat
+ * memuat akun (`unavailable`) — yang terakhir tidak boleh ditelan
+ * menjadi redirect login diam-diam (temuan audit L2).
+ */
+async function getCurrentStaffResult(): Promise<CurrentStaffResult> {
   const secret = readAuthSecret();
-  if (!secret || !process.env.DATABASE_URL) return null;
+  if (!secret || !process.env.DATABASE_URL) return { state: "unauthenticated" };
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const payload = verifySessionToken(token, secret);
-  if (!payload) return null;
+  if (!payload) return { state: "unauthenticated" };
   try {
-    return await getStaffById(getDb(), payload.userId);
-  } catch {
-    return null;
+    const user = await getStaffById(getDb(), payload.userId);
+    return user ? { state: "ok", user } : { state: "unauthenticated" };
+  } catch (error) {
+    console.error("[db] memuat akun petugas dari sesi gagal:", error);
+    return { state: "unavailable" };
   }
+}
+
+export async function getCurrentStaff(): Promise<StaffUser | null> {
+  const result = await getCurrentStaffResult();
+  return result.state === "ok" ? result.user : null;
 }
 
 /**
@@ -52,8 +70,16 @@ export async function checkStaffAccess(
 ): Promise<StaffAccess> {
   const unavailable = staffUnavailableReason();
   if (unavailable) return { state: "unavailable", reason: unavailable };
-  const user = await getCurrentStaff();
-  if (!user) return { state: "unauthenticated" };
+  const current = await getCurrentStaffResult();
+  if (current.state === "unavailable") {
+    return {
+      state: "unavailable",
+      reason:
+        "Layanan database sementara tidak tersedia, silakan coba lagi sebentar lagi. Sesi loginmu tidak hilang.",
+    };
+  }
+  if (current.state === "unauthenticated") return { state: "unauthenticated" };
+  const user = current.user;
   if (!allowedRoles.includes(user.role)) {
     return { state: "forbidden", user };
   }

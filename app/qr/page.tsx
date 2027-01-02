@@ -3,6 +3,8 @@ import { QrLabelGrid } from "@/components/qr-label-grid";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { getDb } from "@/db";
 import { getQrMasterData, type QrMasterData } from "@/db/reports";
+import { loadDbValue } from "@/lib/db-result";
+import { qrLoadState } from "@/lib/qr";
 
 export const metadata: Metadata = {
   title: "Label QR ruangan dan aset",
@@ -13,15 +15,28 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function QrPage() {
+  // Bedakan gagal memuat DB dari belum ada data dan dari mode contoh
+  // (database belum terhubung) agar label contoh tidak diam-diam tampil
+  // saat database bermasalah (temuan audit L3).
+  const databaseConfigured = Boolean(process.env.DATABASE_URL);
   let data: QrMasterData | null = null;
-  if (process.env.DATABASE_URL) {
-    try {
-      data = await getQrMasterData(getDb());
-      if (data.rooms.length === 0 && data.assets.length === 0) data = null;
-    } catch {
-      data = null;
+  let loadFailed = false;
+  if (databaseConfigured) {
+    const result = await loadDbValue("master data label QR", () =>
+      getQrMasterData(getDb()),
+    );
+    if (result.state === "ok") {
+      data = result.value;
+    } else {
+      loadFailed = true;
     }
   }
+  const loadState = qrLoadState({
+    databaseConfigured,
+    loadFailed,
+    roomCount: data?.rooms.length ?? 0,
+    assetCount: data?.assets.length ?? 0,
+  });
 
   const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL?.trim() || null;
 
@@ -40,7 +55,7 @@ export default async function QrPage() {
             <QrLabelGrid
               data={data}
               configuredOrigin={configuredOrigin}
-              isExample={data === null}
+              loadState={loadState}
             />
           </div>
         </div>
