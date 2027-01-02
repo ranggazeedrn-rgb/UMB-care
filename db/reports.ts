@@ -231,7 +231,6 @@ export interface CreatedReport {
 export interface ActiveDuplicate {
   ticketCode: string;
   status: TicketStatus;
-  title: string;
   affectedCount: number;
 }
 
@@ -257,9 +256,10 @@ export async function findActiveDuplicate(
     : and(eq(tickets.roomId, roomId), sql`${tickets.assetId} IS NULL`);
   const rows = await db
     .select({
+      // Judul/deskripsi/PII sengaja tidak ikut: endpoint duplikat tanpa
+      // autentikasi hanya mengembalikan kode, status, dan jumlah terdampak.
       ticketCode: tickets.ticketCode,
       status: tickets.status,
-      title: tickets.title,
       affectedCount: tickets.affectedCount,
     })
     .from(tickets)
@@ -271,11 +271,25 @@ export async function findActiveDuplicate(
   return rows[0] ?? null;
 }
 
-export async function createReport(
+export interface ValidatedReportReferences {
+  category: {
+    id: string;
+    divisionId: string;
+    divisionName: string;
+    defaultPriority: TicketPriority;
+  };
+}
+
+/**
+ * Memvalidasi referensi database (kategori, ruangan, aset beserta
+ * relasinya) tanpa membuat tiket. Dipanggil route /lapor SEBELUM foto
+ * diunggah agar kegagalan validasi tidak meninggalkan file orphan di
+ * storage; createReport memanggilnya lagi sebagai penegakan akhir.
+ */
+export async function validateReportReferences(
   db: AnyDb,
   rawInput: ReportInput,
-  photoUrl: string | null,
-): Promise<CreatedReport> {
+): Promise<ValidatedReportReferences> {
   const input = normalizeReportInput(rawInput);
   const errors = validateReportInput(input);
   if (hasReportErrors(errors)) throw new ReportValidationError(errors);
@@ -351,6 +365,17 @@ export async function createReport(
       });
     }
   }
+
+  return { category };
+}
+
+export async function createReport(
+  db: AnyDb,
+  rawInput: ReportInput,
+  photoUrl: string | null,
+): Promise<CreatedReport> {
+  const input = normalizeReportInput(rawInput);
+  const { category } = await validateReportReferences(db, input);
 
   const ticket = await insertTicketWithGeneratedCode(
     db,

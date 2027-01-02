@@ -1,12 +1,16 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import type {
-  AssetStatus,
-  AssetType,
-  RoomType,
-  TicketPriority,
-  TicketStatus,
-  TriageStatus,
+import {
+  ASSET_STATUSES,
+  ASSET_TYPES,
+  ROOM_TYPES,
+  type AssetStatus,
+  type AssetType,
+  type RoomType,
+  type TicketPriority,
+  type TicketStatus,
+  type TriageStatus,
 } from "@/types/domain";
+import { isUuid } from "@/lib/report";
 import type { StaffUser } from "./auth";
 import type { AnyDb } from "./reports";
 import {
@@ -66,7 +70,17 @@ export interface StaffTicket {
   resolvedAt: string | null;
 }
 
-export async function listStaffTickets(db: AnyDb): Promise<StaffTicket[]> {
+/**
+ * Daftar tiket petugas. `restrictToDivisionId` adalah batas server:
+ * undefined = semua divisi (admin), string = hanya divisi itu
+ * (teknisi), null = teknisi tanpa divisi sehingga daftar kosong jujur.
+ * Tiket dan PII divisi lain tidak pernah dikirim ke klien teknisi.
+ */
+export async function listStaffTickets(
+  db: AnyDb,
+  options: { restrictToDivisionId?: string | null } = {},
+): Promise<StaffTicket[]> {
+  if (options.restrictToDivisionId === null) return [];
   const rows = await db
     .select({
       id: tickets.id,
@@ -104,6 +118,11 @@ export async function listStaffTickets(db: AnyDb): Promise<StaffTicket[]> {
     .innerJoin(buildings, eq(rooms.buildingId, buildings.id))
     .leftJoin(assets, eq(tickets.assetId, assets.id))
     .leftJoin(users, eq(tickets.assignedTo, users.id))
+    .where(
+      options.restrictToDivisionId
+        ? eq(tickets.divisionId, options.restrictToDivisionId)
+        : undefined,
+    )
     .orderBy(desc(tickets.createdAt))
     .limit(500);
   return rows.map(({ photoUrl, resolutionPhotoUrl, ...row }) => ({
@@ -177,12 +196,20 @@ export function allowedTransitions(
   ];
 }
 
-async function loadTicketForActor(db: AnyDb, actor: StaffUser, ticketId: string) {
-  const rows = await db
+type StaffTx = Parameters<Parameters<AnyDb["transaction"]>[0]>[0];
+
+/**
+ * Memuat tiket di dalam transaksi dengan SELECT ... FOR UPDATE agar
+ * baca-validasi-update-log tidak saling menimpa (lost update) saat dua
+ * petugas mengubah tiket yang sama bersamaan.
+ */
+async function loadTicketForActor(tx: StaffTx, actor: StaffUser, ticketId: string) {
+  const rows = await tx
     .select()
     .from(tickets)
     .where(eq(tickets.id, ticketId))
-    .limit(1);
+    .limit(1)
+    .for("update");
   const ticket = rows[0];
   if (!ticket) throw new StaffActionError("Tiket tidak ditemukan.", 404);
   if (actor.role === "TEKNISI" && ticket.divisionId !== actor.divisionId) {
@@ -205,8 +232,10 @@ export interface TicketUpdateInput {
 }
 
 /**
- * Memperbarui tiket dan mencatat ticket_logs secara atomik dalam satu
- * transaksi, agar timeline publik tidak pernah kehilangan perubahan.
+ * Memperbarui tiket dan mencatat ticket_logs secara atomik: seluruh
+ * baca (FOR UPDATE), validasi transisi/otorisasi/penugasan, update, dan
+ * insert log berada dalam satu transaksi pendek, jadi timeline publik
+ * selalu akurat terhadap perubahan yang benar-benar terjadi.
  */
 export async function updateStaffTicket(
   db: AnyDb,
@@ -214,86 +243,119 @@ export async function updateStaffTicket(
   ticketId: string,
   input: TicketUpdateInput,
 ): Promise<void> {
-  const ticket = await loadTicketForActor(db, actor, ticketId);
+  await db.transaction(async (tx) => {
+    const ticket = await loadTicketForActor(tx, actor, ticketId);
 
-  if (
-    actor.role !== "ADMIN" &&
-    (input.assignedTo !== undefined ||
-      input.priority !== undefined ||
-      input.divisionId !== undefined)
-  ) {
-    throw new StaffActionError(
-      "Assign teknisi dan eskalasi prioritas/divisi hanya untuk admin.",
-      403,
-    );
-  }
-
-  const nextStatus = input.status ?? ticket.status;
-  if (nextStatus !== ticket.status) {
-    if (!allowedTransitions(actor.role, ticket.status).includes(nextStatus)) {
+    if (
+      actor.role !== "ADMIN" &&
+      (input.assignedTo !== undefined ||
+        input.priority !== undefined ||
+        input.divisionId !== undefined)
+    ) {
       throw new StaffActionError(
-        `Status tidak bisa berpindah dari ${ticket.status} ke ${nextStatus}.`,
+        "Assign teknisi dan eskalasi prioritas/divisi hanya untuk admin.",
+        403,
       );
     }
-  }
-  if (
-    nextStatus === "SELESAI" &&
-    !(input.resolutionNote ?? ticket.resolutionNote)?.trim()
-  ) {
-    throw new StaffActionError(
-      "Isi catatan penyelesaian sebelum menandai tiket selesai.",
-    );
-  }
-  if (nextStatus === "DITOLAK" && !input.resolutionNote?.trim()) {
-    throw new StaffActionError(
-      "Isi alasan penolakan pada catatan penyelesaian agar pelapor tahu sebabnya.",
-    );
-  }
 
-  if (input.assignedTo) {
-    const assignees = await db
-      .select({ id: users.id, role: users.role, isActive: users.isActive })
-      .from(users)
-      .where(eq(users.id, input.assignedTo))
-      .limit(1);
-    const assignee = assignees[0];
-    if (!assignee || assignee.role !== "TEKNISI" || !assignee.isActive) {
-      throw new StaffActionError("Teknisi tujuan tidak ditemukan atau nonaktif.");
+    const nextStatus = input.status ?? ticket.status;
+    if (nextStatus !== ticket.status) {
+      if (!allowedTransitions(actor.role, ticket.status).includes(nextStatus)) {
+        throw new StaffActionError(
+          `Status tidak bisa berpindah dari ${ticket.status} ke ${nextStatus}.`,
+        );
+      }
     }
-  }
-  if (input.divisionId && input.divisionId !== ticket.divisionId) {
-    const rows = await db
-      .select({ id: divisions.id })
-      .from(divisions)
-      .where(eq(divisions.id, input.divisionId))
-      .limit(1);
-    if (!rows[0]) throw new StaffActionError("Divisi tujuan tidak ditemukan.");
-  }
+    if (
+      nextStatus === "SELESAI" &&
+      !(input.resolutionNote ?? ticket.resolutionNote)?.trim()
+    ) {
+      throw new StaffActionError(
+        "Isi catatan penyelesaian sebelum menandai tiket selesai.",
+      );
+    }
+    if (nextStatus === "DITOLAK" && !input.resolutionNote?.trim()) {
+      throw new StaffActionError(
+        "Isi alasan penolakan pada catatan penyelesaian agar pelapor tahu sebabnya.",
+      );
+    }
 
-  const noteParts: string[] = [];
-  if (nextStatus !== ticket.status) {
-    noteParts.push(
-      nextStatus === "SELESAI"
-        ? "Perbaikan selesai."
-        : nextStatus === "DITOLAK"
-          ? "Tiket ditolak admin."
-          : `Status diubah menjadi ${nextStatus}.`,
-    );
-  }
-  if (input.resolutionNote?.trim()) noteParts.push(input.resolutionNote.trim());
-  if (input.priority && input.priority !== ticket.priority) {
-    noteParts.push(`Prioritas dieskalasi menjadi ${input.priority}.`);
-  }
-  if (input.divisionId && input.divisionId !== ticket.divisionId) {
-    noteParts.push("Tiket dialihkan ke divisi lain oleh admin.");
-  }
-  if (input.assignedTo !== undefined && input.assignedTo !== ticket.assignedTo) {
-    noteParts.push(
-      input.assignedTo ? "Teknisi penanggung jawab ditetapkan." : "Penugasan teknisi dilepas.",
-    );
-  }
+    const finalDivisionId = input.divisionId ?? ticket.divisionId;
+    if (input.divisionId && input.divisionId !== ticket.divisionId) {
+      const rows = await tx
+        .select({ id: divisions.id })
+        .from(divisions)
+        .where(eq(divisions.id, input.divisionId))
+        .limit(1);
+      if (!rows[0]) throw new StaffActionError("Divisi tujuan tidak ditemukan.");
+    }
 
-  await db.transaction(async (tx) => {
+    // Penanggung jawab akhir harus teknisi aktif di divisi akhir tiket.
+    // Pindah divisi tanpa assign eksplisit mengosongkan penugasan lama
+    // kecuali teknisi lama memang berada di divisi baru.
+    const verifyAssignee = async (userId: string) => {
+      const rows = await tx
+        .select({
+          id: users.id,
+          role: users.role,
+          isActive: users.isActive,
+          divisionId: users.divisionId,
+        })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+      const assignee = rows[0];
+      return Boolean(
+        assignee &&
+          assignee.role === "TEKNISI" &&
+          assignee.isActive &&
+          assignee.divisionId === finalDivisionId,
+      );
+    };
+
+    let finalAssignedTo: string | null;
+    if (input.assignedTo !== undefined) {
+      if (input.assignedTo && !(await verifyAssignee(input.assignedTo))) {
+        throw new StaffActionError(
+          "Teknisi tujuan tidak ditemukan, nonaktif, atau bukan teknisi divisi tiket ini.",
+        );
+      }
+      finalAssignedTo = input.assignedTo;
+    } else if (
+      ticket.assignedTo &&
+      finalDivisionId !== ticket.divisionId &&
+      !(await verifyAssignee(ticket.assignedTo))
+    ) {
+      finalAssignedTo = null;
+    } else {
+      finalAssignedTo = ticket.assignedTo;
+    }
+
+    const noteParts: string[] = [];
+    if (nextStatus !== ticket.status) {
+      noteParts.push(
+        nextStatus === "SELESAI"
+          ? "Perbaikan selesai."
+          : nextStatus === "DITOLAK"
+            ? "Tiket ditolak admin."
+            : `Status diubah menjadi ${nextStatus}.`,
+      );
+    }
+    if (input.resolutionNote?.trim()) noteParts.push(input.resolutionNote.trim());
+    if (input.priority && input.priority !== ticket.priority) {
+      noteParts.push(`Prioritas dieskalasi menjadi ${input.priority}.`);
+    }
+    if (input.divisionId && input.divisionId !== ticket.divisionId) {
+      noteParts.push("Tiket dialihkan ke divisi lain oleh admin.");
+    }
+    if (finalAssignedTo !== ticket.assignedTo) {
+      noteParts.push(
+        finalAssignedTo
+          ? "Teknisi penanggung jawab ditetapkan."
+          : "Penugasan teknisi dilepas.",
+      );
+    }
+
     await tx
       .update(tickets)
       .set({
@@ -306,10 +368,9 @@ export async function updateStaffTicket(
           input.resolutionPhotoUrl !== undefined
             ? input.resolutionPhotoUrl
             : ticket.resolutionPhotoUrl,
-        assignedTo:
-          input.assignedTo !== undefined ? input.assignedTo : ticket.assignedTo,
+        assignedTo: finalAssignedTo,
         priority: input.priority ?? ticket.priority,
-        divisionId: input.divisionId ?? ticket.divisionId,
+        divisionId: finalDivisionId,
         resolvedAt:
           nextStatus === "SELESAI"
             ? (ticket.resolvedAt ?? new Date())
@@ -516,12 +577,56 @@ function slugText(value: unknown, label: string): string {
   return slug;
 }
 
-function intField(value: unknown, label: string, fallback: number): number {
-  const parsed = typeof value === "number" ? value : Number(value);
-  if (!Number.isInteger(parsed) || parsed < -10 || parsed > 200) {
-    throw new StaffActionError(`${label} harus bilangan bulat yang wajar.`);
+function intField(
+  value: unknown,
+  label: string,
+  range: { min: number; max: number },
+): number {
+  const parsed =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : Number.NaN;
+  if (!Number.isInteger(parsed) || parsed < range.min || parsed > range.max) {
+    throw new StaffActionError(
+      `${label} harus bilangan bulat antara ${range.min} dan ${range.max}.`,
+      422,
+    );
   }
-  return parsed ?? fallback;
+  return parsed;
+}
+
+/** Validasi enum master data sebelum query; bukan cast paksa ke DB. */
+function enumField<T extends string>(
+  value: unknown,
+  label: string,
+  allowed: readonly T[],
+): T {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (!(allowed as readonly string[]).includes(text)) {
+    throw new StaffActionError(
+      `${label} tidak dikenal. Pilihan yang sah: ${allowed.join(", ")}.`,
+      422,
+    );
+  }
+  return text as T;
+}
+
+function uuidField(value: unknown, label: string): string {
+  const text = requiredText(value, label, 64);
+  if (!isUuid(text)) {
+    throw new StaffActionError(`${label} tidak valid.`, 400);
+  }
+  return text;
+}
+
+function booleanField(value: unknown, label: string): boolean | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "boolean") {
+    throw new StaffActionError(`${label} harus bernilai benar atau salah.`, 422);
+  }
+  return value;
 }
 
 export type MasterEntity = "building" | "room" | "asset";
@@ -543,20 +648,20 @@ export async function mutateMasterData(
         await db.insert(buildings).values({
           code: requiredText(payload.code, "Kode gedung", 20).toUpperCase(),
           name: requiredText(payload.name, "Nama gedung", 120),
-          floors: intField(payload.floors ?? 1, "Jumlah lantai", 1),
+          floors: intField(payload.floors ?? 1, "Jumlah lantai", { min: 1, max: 50 }),
         });
       } else if (action === "update") {
-        const id = requiredText(payload.id, "ID gedung", 64);
+        const id = uuidField(payload.id, "ID gedung");
         await db
           .update(buildings)
           .set({
             code: requiredText(payload.code, "Kode gedung", 20).toUpperCase(),
             name: requiredText(payload.name, "Nama gedung", 120),
-            floors: intField(payload.floors ?? 1, "Jumlah lantai", 1),
+            floors: intField(payload.floors ?? 1, "Jumlah lantai", { min: 1, max: 50 }),
           })
           .where(eq(buildings.id, id));
       } else {
-        const id = requiredText(payload.id, "ID gedung", 64);
+        const id = uuidField(payload.id, "ID gedung");
         const used = await db
           .select({ id: rooms.id })
           .from(rooms)
@@ -574,7 +679,7 @@ export async function mutateMasterData(
 
     if (entity === "room") {
       if (action === "delete") {
-        const id = requiredText(payload.id, "ID ruangan", 64);
+        const id = uuidField(payload.id, "ID ruangan");
         const [ticketUse, assetUse] = await Promise.all([
           db.select({ id: tickets.id }).from(tickets).where(eq(tickets.roomId, id)).limit(1),
           db.select({ id: assets.id }).from(assets).where(eq(assets.roomId, id)).limit(1),
@@ -588,14 +693,14 @@ export async function mutateMasterData(
         return;
       }
       const values = {
-        ...(typeof payload.isActive === "boolean"
-          ? { isActive: payload.isActive }
+        ...(booleanField(payload.isActive, "Status aktif") !== undefined
+          ? { isActive: payload.isActive as boolean }
           : {}),
-        buildingId: requiredText(payload.buildingId, "Gedung", 64),
+        buildingId: uuidField(payload.buildingId, "Gedung"),
         code: requiredText(payload.code, "Kode ruangan", 30).toUpperCase(),
         name: requiredText(payload.name, "Nama ruangan", 120),
-        floor: intField(payload.floor ?? 1, "Lantai", 1),
-        roomType: requiredText(payload.roomType, "Tipe ruangan", 50) as RoomType,
+        floor: intField(payload.floor ?? 1, "Lantai", { min: -5, max: 50 }),
+        roomType: enumField(payload.roomType, "Tipe ruangan", ROOM_TYPES),
         qrCodeSlug: slugText(payload.qrCodeSlug, "Slug QR ruangan"),
       };
       if (action === "create") await db.insert(rooms).values(values);
@@ -603,14 +708,14 @@ export async function mutateMasterData(
         await db
           .update(rooms)
           .set(values)
-          .where(eq(rooms.id, requiredText(payload.id, "ID ruangan", 64)));
+          .where(eq(rooms.id, uuidField(payload.id, "ID ruangan")));
       }
       return;
     }
 
     // asset
     if (action === "delete") {
-      const id = requiredText(payload.id, "ID aset", 64);
+      const id = uuidField(payload.id, "ID aset");
       const used = await db
         .select({ id: tickets.id })
         .from(tickets)
@@ -625,26 +730,26 @@ export async function mutateMasterData(
       return;
     }
     const values = {
-      ...(typeof payload.isActive === "boolean"
-        ? { isActive: payload.isActive }
+      ...(booleanField(payload.isActive, "Status aktif") !== undefined
+        ? { isActive: payload.isActive as boolean }
         : {}),
-      roomId: requiredText(payload.roomId, "Ruangan", 64),
+      roomId: uuidField(payload.roomId, "Ruangan"),
       assetCode: requiredText(payload.assetCode, "Kode aset", 50).toUpperCase(),
       name: requiredText(payload.name, "Nama aset", 120),
-      assetType: requiredText(payload.assetType, "Tipe aset", 50) as AssetType,
+      assetType: enumField(payload.assetType, "Tipe aset", ASSET_TYPES),
       specs:
         typeof payload.specs === "string" && payload.specs.trim()
           ? payload.specs.trim().slice(0, 500)
           : null,
       qrCodeSlug: slugText(payload.qrCodeSlug, "Slug QR aset"),
-      status: requiredText(payload.status ?? "AKTIF", "Status aset", 30) as AssetStatus,
+      status: enumField(payload.status ?? "AKTIF", "Status aset", ASSET_STATUSES),
     };
     if (action === "create") await db.insert(assets).values(values);
     else {
       await db
         .update(assets)
         .set(values)
-        .where(eq(assets.id, requiredText(payload.id, "ID aset", 64)));
+        .where(eq(assets.id, uuidField(payload.id, "ID aset")));
     }
   } catch (error) {
     if (error instanceof StaffActionError) throw error;

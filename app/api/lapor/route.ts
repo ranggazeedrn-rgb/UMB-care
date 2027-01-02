@@ -3,19 +3,23 @@ import {
   createReport,
   findActiveDuplicate,
   ReportValidationError,
+  validateReportReferences,
 } from "@/db/reports";
 import {
   hasReportErrors,
   validateReportInput,
   type ReportInput,
 } from "@/lib/report";
+import { submitReportWithPhoto } from "@/lib/report-submit";
 import {
   clientIp,
   isHoneypotFilled,
+  reportIpRateLimiter,
   reportRateLimiter,
 } from "@/lib/rate-limit";
 import { ROUTES } from "@/config/navigation";
 import {
+  deleteReportPhoto,
   PhotoValidationError,
   StorageNotConfiguredError,
   uploadReportPhoto,
@@ -76,25 +80,39 @@ export async function POST(request: Request) {
     return Response.json({ errors: validation }, { status: 422 });
   }
 
-  // Rate limit per IP + identitas pelapor (maks 3 laporan/15 menit).
-  const rateKey = `${clientIp(request)}:${input.reporterContact.trim().toLowerCase()}`;
+  // Rate limit kunci IP utama + kontak. Percobaan yang lolos validasi
+  // bentuk dasar tercatat di tahap server (sukses maupun gagal
+  // referensi/upload/simpan); typo field dasar dan peringatan duplikat
+  // tidak dihitung agar pelapor sah tidak terkunci.
+  const ip = clientIp(request);
+  const rateKey = `${ip}:${input.reporterContact.trim().toLowerCase()}`;
   const limit = reportRateLimiter.check(rateKey);
-  if (!limit.allowed) {
+  const ipLimit = reportIpRateLimiter.check(ip);
+  if (!limit.allowed || !ipLimit.allowed) {
+    const retryAfter = Math.max(
+      limit.retryAfterSeconds,
+      ipLimit.retryAfterSeconds,
+    );
     return Response.json(
       {
         errors: {
-          form: `Terlalu banyak laporan dari perangkat/kontak ini. Coba lagi dalam ${Math.ceil(limit.retryAfterSeconds / 60)} menit, atau cek status tiket yang sudah dibuat.`,
+          form: `Terlalu banyak laporan dari perangkat/kontak ini. Coba lagi dalam ${Math.ceil(retryAfter / 60)} menit, atau cek status tiket yang sudah dibuat.`,
         },
       },
       {
         status: 429,
-        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+        headers: { "Retry-After": String(retryAfter) },
       },
     );
   }
+  const recordAttempt = () => {
+    reportRateLimiter.record(rateKey);
+    reportIpRateLimiter.record(ip);
+  };
 
   // Deteksi duplikat sebelum foto diunggah agar tidak ada file yatim.
   // Hanya peringatan: pelapor boleh melanjutkan secara eksplisit.
+  // Respons seminimal mungkin: tanpa judul/deskripsi/PII tiket lain.
   if (field(formData, "confirmDuplicate") !== "1") {
     try {
       const duplicate = await findActiveDuplicate(
@@ -108,7 +126,6 @@ export async function POST(request: Request) {
             duplicate: {
               ticketCode: duplicate.ticketCode,
               status: duplicate.status,
-              title: duplicate.title,
               affectedCount: duplicate.affectedCount,
               url: ROUTES.ticketDetail(duplicate.ticketCode),
             },
@@ -125,53 +142,59 @@ export async function POST(request: Request) {
     }
   }
 
-  let photoUrl: string | null = null;
   const photo = formData.get("photo");
-  if (photo instanceof File && photo.size > 0) {
-    try {
-      photoUrl = await uploadReportPhoto({
-        name: photo.name,
-        size: photo.size,
-        type: photo.type,
-        bytes: new Uint8Array(await photo.arrayBuffer()),
-      });
-    } catch (error) {
-      if (error instanceof PhotoValidationError) {
-        return Response.json({ errors: { photo: error.message } }, { status: 422 });
-      }
-      if (error instanceof StorageNotConfiguredError) {
-        // Gagal jujur sebelum tiket dibuat, agar foto bukti tidak hilang diam-diam.
-        return Response.json({ errors: { photo: error.message } }, { status: 503 });
-      }
-      return Response.json(
-        {
-          errors: {
-            photo:
-              error instanceof Error
-                ? error.message
-                : "Unggah foto gagal. Coba lagi, atau kirim laporan tanpa foto.",
-          },
-        },
-        { status: 502 },
-      );
-    }
-  }
-
   try {
-    const created = await createReport(getDb(), input, photoUrl);
-    reportRateLimiter.record(rateKey);
+    const created = await submitReportWithPhoto({
+      // Referensi DB divalidasi SEBELUM upload: kegagalan di sini tidak
+      // meninggalkan file orphan di storage.
+      validateReferences: async () => {
+        await validateReportReferences(getDb(), input);
+      },
+      uploadPhoto: async () => {
+        if (!(photo instanceof File) || photo.size === 0) return null;
+        return uploadReportPhoto({
+          name: photo.name,
+          size: photo.size,
+          type: photo.type,
+          bytes: new Uint8Array(await photo.arrayBuffer()),
+        });
+      },
+      createReport: (photoPath) => createReport(getDb(), input, photoPath),
+      deletePhoto: (photoPath) => deleteReportPhoto(photoPath),
+      onCleanupError: (error) => {
+        console.error("Cleanup foto orphan gagal:", error);
+      },
+    });
+    recordAttempt();
     return Response.json(created, { status: 201 });
   } catch (error) {
+    // Percobaan tahap server tercatat meski gagal.
+    recordAttempt();
     if (error instanceof ReportValidationError) {
       return Response.json({ errors: error.errors }, { status: 422 });
     }
+    if (error instanceof PhotoValidationError) {
+      return Response.json({ errors: { photo: error.message } }, { status: 422 });
+    }
+    if (error instanceof StorageNotConfiguredError) {
+      // Gagal jujur sebelum tiket dibuat, agar foto bukti tidak hilang diam-diam.
+      return Response.json({ errors: { photo: error.message } }, { status: 503 });
+    }
+    // Detail teknis hanya di log server; klien menerima pesan generik.
+    console.error("Pengiriman laporan gagal:", error);
+    const isPhoto = photo instanceof File && photo.size > 0;
     return Response.json(
       {
-        errors: {
-          form: "Laporan belum bisa disimpan karena gangguan server. Coba lagi sebentar lagi.",
-        },
+        errors: isPhoto
+          ? {
+              photo:
+                "Unggah foto gagal. Coba lagi, atau kirim laporan tanpa foto.",
+            }
+          : {
+              form: "Laporan belum bisa disimpan karena gangguan server. Coba lagi sebentar lagi.",
+            },
       },
-      { status: 500 },
+      { status: isPhoto ? 502 : 500 },
     );
   }
 }

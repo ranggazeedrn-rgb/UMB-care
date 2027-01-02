@@ -40,7 +40,6 @@ import { cn } from "@/lib/utils";
 interface DuplicateWarning {
   ticketCode: string;
   status: string;
-  title: string;
   affectedCount: number;
   url: string;
 }
@@ -735,9 +734,9 @@ export function ReportForm({
             <AffectedCountBadge count={visibleDuplicate.affectedCount} />
           </div>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {visibleDuplicate.title} — bila masalahmu sama, tandai dirimu
-            terdampak agar petugas tahu dampaknya meluas, tanpa membuat
-            laporan kembar.
+            Sudah ada laporan aktif di lokasi/aset yang kamu pilih — bila
+            masalahmu sama, tandai dirimu terdampak agar petugas tahu
+            dampaknya meluas, tanpa membuat laporan kembar.
           </p>
           {affectedError ? (
             <p role="alert" className="mt-3 text-sm font-semibold text-destructive">

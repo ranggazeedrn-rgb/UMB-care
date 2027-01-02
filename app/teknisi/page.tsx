@@ -69,7 +69,7 @@ async function TechnicianData({
   userDivisionId: string | null;
   isAdmin: boolean;
 }) {
-  const data = await loadTechnicianData();
+  const data = await loadTechnicianData(isAdmin, userDivisionId);
   if (!data) {
     return (
       <div className="mt-8">
@@ -90,11 +90,19 @@ async function TechnicianData({
   );
 }
 
-async function loadTechnicianData() {
+async function loadTechnicianData(
+  isAdmin: boolean,
+  userDivisionId: string | null,
+) {
   try {
     const db = getDb();
     const [tickets, divisions] = await Promise.all([
-      listStaffTickets(db),
+      // Isolasi divisi ditegakkan di server: teknisi hanya menerima
+      // tiket divisinya (tanpa divisi = daftar kosong), admin semua.
+      listStaffTickets(
+        db,
+        isAdmin ? {} : { restrictToDivisionId: userDivisionId },
+      ),
       listDivisions(db),
     ]);
     return { tickets, divisions };

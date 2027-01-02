@@ -99,9 +99,12 @@ mengubah tiket secara otomatis; keputusan akhir tetap di tangan admin.
 
 Foto bukti diunggah ke Supabase Storage bila `SUPABASE_URL`,
 `SUPABASE_SERVICE_ROLE_KEY`, dan `SUPABASE_STORAGE_BUCKET` terisi (lihat
-`.env.example`). Bucket harus bisa dibaca publik dan tidak menerima upload
-anonim langsung. Tanpa konfigurasi itu, laporan dengan foto ditolak dengan
-pesan jelas dan laporan tanpa foto tetap bisa dikirim.
+`.env.example`). Bucket harus **privat** dan tidak menerima upload anonim
+langsung: database hanya menyimpan path object internal dan foto disajikan
+ke browser lewat proxy server `/api/tickets/[kode]/photo` memakai service
+role key, jadi URL storage tidak pernah terekspos. Tanpa konfigurasi itu,
+laporan dengan foto ditolak dengan pesan jelas dan laporan tanpa foto tetap
+bisa dikirim.
 
 Label QR ruangan dan aset ada di `/qr`, siap cetak di latar putih. Tetapkan
 `NEXT_PUBLIC_APP_URL` ke domain resmi sebelum mencetak stiker permanen agar

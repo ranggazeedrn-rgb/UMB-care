@@ -14,8 +14,10 @@ import {
  * - SUPABASE_URL              contoh https://<project-ref>.supabase.co
  * - SUPABASE_SERVICE_ROLE_KEY kunci service role (rahasia, server saja)
  * - SUPABASE_STORAGE_BUCKET   nama bucket, contoh umb-care-photos
- * Bucket harus bisa dibaca publik agar photo_url bisa ditampilkan di
- * halaman cek tiket, dan tidak boleh menerima upload anonim langsung.
+ * Bucket harus PRIVAT dan tidak menerima upload anonim langsung.
+ * Yang disimpan di database hanya path object internal; foto disajikan
+ * ke browser lewat proxy server /api/tickets/[kode]/photo yang membaca
+ * object memakai credential server (lihat lib/photo-proxy.ts).
  *
  * Bila env belum lengkap, upload gagal dengan StorageNotConfiguredError
  * secara jujur: file tidak disimpan ke filesystem lokal yang ephemeral.
@@ -155,5 +157,49 @@ export async function uploadReportPhoto(
     );
   }
 
-  return `${config.supabaseUrl}/storage/v1/object/public/${encodeURIComponent(config.bucket)}/${objectPath}`;
+  // Hanya path object internal yang disimpan di DB, bukan URL publik:
+  // bucket privat tidak punya URL yang bisa diakses tanpa proxy server.
+  return objectPath;
+}
+
+/**
+ * Menghapus object foto (cleanup orphan bila pembuatan tiket gagal
+ * setelah upload). Best-effort: kegagalan hanya dicatat pemanggil,
+ * tidak pernah menggagalkan respons utama.
+ */
+export async function deleteReportPhoto(
+  objectPath: string,
+  options: {
+    env?: Record<string, string | undefined>;
+    fetchImpl?: FetchLike;
+  } = {},
+): Promise<boolean> {
+  const env = options.env ?? process.env;
+  const config = readStorageConfig(env);
+  if (!config) return false;
+  // Path harus bentuk internal yang dibuat server, bukan URL arbitrer.
+  if (
+    objectPath.includes("..") ||
+    objectPath.startsWith("/") ||
+    objectPath.includes("://")
+  ) {
+    return false;
+  }
+  const fetchImpl = options.fetchImpl ?? (fetch as unknown as FetchLike);
+  try {
+    const response = await fetchImpl(
+      `${config.supabaseUrl}/storage/v1/object/${encodeURIComponent(config.bucket)}/${objectPath}`,
+      {
+        method: "DELETE",
+        headers: {
+          apikey: config.serviceRoleKey,
+          Authorization: `Bearer ${config.serviceRoleKey}`,
+        },
+        body: new Uint8Array(),
+      },
+    );
+    return response.ok;
+  } catch {
+    return false;
+  }
 }

@@ -17,7 +17,8 @@ export function normalizeHash(raw: string): string {
     return "";
   }
 
-  return decoded.trim().toLowerCase();
+  // Pangkas slash di awal/akhir segmen hash: "#tiket/" -> "tiket".
+  return decoded.trim().toLowerCase().replace(/^\/+|\/+$/g, "");
 }
 
 export function isHashId<S extends HashScope>(
@@ -48,7 +49,7 @@ export function normalizePathname(pathname: string): string {
 }
 
 export function hashHref(pathname: string, hash: string): string {
-  const clean = hash.replace(/^#/, "");
+  const clean = hash.replace(/^#/, "").replace(/^\/+|\/+$/g, "");
   // Pathname kosong berarti "halaman ini juga": hasilnya murni "#tab".
   // Dulu pathname kosong menghasilkan "/#tab" lalu ditempel di belakang
   // pathname aktif menjadi "/admin/#tab", dan tiap klik tab menambah

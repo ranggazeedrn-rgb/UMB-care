@@ -73,9 +73,27 @@ export class SlidingWindowRateLimiter {
   }
 }
 
-/** Maksimal 3 laporan berhasil per 15 menit per IP + identitas pelapor. */
+/**
+ * Maksimal 3 percobaan laporan per 15 menit per IP + identitas pelapor.
+ * Percobaan yang lolos validasi bentuk dasar tercatat meski gagal di
+ * tahap server (referensi/upload/simpan); kesalahan ketik pada field
+ * dasar dan peringatan duplikat tidak dihitung, jadi pelapor sah tidak
+ * terkunci hanya karena sekali typo atau harus mengonfirmasi duplikat.
+ */
 export const reportRateLimiter = new SlidingWindowRateLimiter(
   3,
+  15 * 60 * 1000,
+);
+
+/** Batas tambahan per IP saja, agar rotasi kontak tidak menghindar. */
+export const reportIpRateLimiter = new SlidingWindowRateLimiter(
+  10,
+  15 * 60 * 1000,
+);
+
+/** Maksimal 60 pemeriksaan duplikat per 15 menit per IP. */
+export const duplicateRateLimiter = new SlidingWindowRateLimiter(
+  60,
   15 * 60 * 1000,
 );
 
@@ -91,12 +109,33 @@ export const affectedRateLimiter = new SlidingWindowRateLimiter(
   15 * 60 * 1000,
 );
 
-/** IP klien dari header proxy tepercaya Vercel; fallback nilai tetap. */
+function plausibleIp(value: string | null | undefined): string | null {
+  const ip = value?.trim() ?? "";
+  // Hanya bentuk IPv4/IPv6 wajar; nilai aneh tidak menjadi kunci limiter.
+  if (ip.length === 0 || ip.length > 45) return null;
+  if (!/^[0-9a-fA-F:.]+$/.test(ip)) return null;
+  return ip;
+}
+
+/**
+ * IP klien dari header yang ditetapkan platform (Vercel), bukan entri
+ * pertama x-forwarded-for yang bisa dipalsukan klien untuk merotasi
+ * kunci rate-limit. Urutan: x-vercel-forwarded-for, x-real-ip, lalu
+ * entri TERAKHIR x-forwarded-for (yang ditambahkan proxy terdekat),
+ * terakhir fallback nilai tetap.
+ */
 export function clientIp(request: Request): string {
+  const vercel = plausibleIp(
+    request.headers.get("x-vercel-forwarded-for")?.split(",")[0],
+  );
+  if (vercel) return vercel;
+  const real = plausibleIp(request.headers.get("x-real-ip"));
+  if (real) return real;
   const forwarded = request.headers.get("x-forwarded-for");
-  const first = forwarded?.split(",")[0]?.trim();
-  if (first) return first;
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
+  const entries = forwarded?.split(",") ?? [];
+  const last = plausibleIp(entries[entries.length - 1]);
+  if (last) return last;
+  return "unknown";
 }
 
 /**

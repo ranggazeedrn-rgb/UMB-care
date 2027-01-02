@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import {
   isBcryptHash,
   isScryptHash,
+  verifyDummyPassword,
   verifyScryptPassword,
 } from "@/lib/auth";
 import type { UserRole } from "@/types/domain";
@@ -52,12 +53,22 @@ export async function verifyStaffLogin(
   password: string,
 ): Promise<StaffUser | null> {
   const user = await findStaffByEmail(db, email);
-  if (!user || !user.isActive) return null;
-  if (user.role !== "TEKNISI" && user.role !== "ADMIN") return null;
+  if (
+    !user ||
+    !user.isActive ||
+    (user.role !== "TEKNISI" && user.role !== "ADMIN")
+  ) {
+    // Samakan biaya kerja dengan verifikasi akun sah (anti-enumerasi
+    // timing); hasil dummy selalu dibuang.
+    verifyDummyPassword(password);
+    return null;
+  }
 
   let ok = false;
   if (isScryptHash(user.passwordHash)) {
     ok = verifyScryptPassword(password, user.passwordHash);
+  } else if (!isBcryptHash(user.passwordHash)) {
+    verifyDummyPassword(password);
   } else if (isBcryptHash(user.passwordHash)) {
     const result = (await db.execute(
       sql`SELECT password_hash = crypt(${password}, password_hash) AS ok

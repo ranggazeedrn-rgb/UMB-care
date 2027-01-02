@@ -46,6 +46,19 @@ export function hashPassword(password: string): string {
   ].join("$");
 }
 
+/**
+ * Hash dummy konstan (bukan kredensial siapa pun) untuk menyamakan
+ * biaya verifikasi login akun tidak dikenal/nonaktif dengan akun sah,
+ * agar keberadaan akun tidak bocor lewat timing respons.
+ */
+export const DUMMY_PASSWORD_HASH =
+  "scrypt$16384$8$1$MQkoAloI4wcDRs97J79tSQ$LZwgMfVwhE4E1wZI29fT7DO13ly8lbZZwAEmVnbID2NTc-EXmyUEbQiABYAZoLR1QcdjDIjJvU2W9uJ0ocgFeg";
+
+/** Verifikasi dummy berbiaya sama; hasilnya selalu dibuang pemanggil. */
+export function verifyDummyPassword(password: string): void {
+  verifyScryptPassword(password, DUMMY_PASSWORD_HASH);
+}
+
 export function isScryptHash(stored: string): boolean {
   return stored.startsWith("scrypt$");
 }

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import {
   fetchTicketPhoto,
   parsePhotoKind,
-  resolveAllowedPhotoUrl,
+  resolvePhotoObjectPath,
   ticketPhotoPath,
 } from "@/lib/photo-proxy";
 
@@ -31,43 +31,43 @@ describe("parsePhotoKind & ticketPhotoPath", () => {
   });
 });
 
-describe("resolveAllowedPhotoUrl (allowlist anti-SSRF)", () => {
-  it("menerima URL bucket project ini dan membuang query", () => {
-    assert.equal(resolveAllowedPhotoUrl(GOOD, ENV), GOOD);
-    assert.equal(resolveAllowedPhotoUrl(`${GOOD}?token=x`, ENV), GOOD);
+describe("resolvePhotoObjectPath (allowlist anti-SSRF, bucket privat)", () => {
+  it("menerima path internal polos (format upload baru)", () => {
+    assert.equal(
+      resolvePhotoObjectPath("tickets/2027/abc.jpg", ENV),
+      "tickets/2027/abc.jpg",
+    );
   });
 
-  it("menolak host lain, bucket lain, dan path traversal", () => {
+  it("menormalkan URL publik lama project ini menjadi path object", () => {
+    assert.equal(resolvePhotoObjectPath(GOOD, ENV), "tickets/2027/abc.jpg");
     assert.equal(
-      resolveAllowedPhotoUrl(
+      resolvePhotoObjectPath(`${GOOD}?token=rahasia`, ENV),
+      "tickets/2027/abc.jpg",
+    );
+  });
+
+  it("menolak host lain, bucket lain, traversal, dan ekstensi asing", () => {
+    assert.equal(
+      resolvePhotoObjectPath(
         "https://jahat.example/storage/v1/object/public/umb-care-photos/a.jpg",
         ENV,
       ),
       null,
     );
     assert.equal(
-      resolveAllowedPhotoUrl(
+      resolvePhotoObjectPath(
         "https://contoh.supabase.co/storage/v1/object/public/bucket-lain/a.jpg",
         ENV,
       ),
       null,
     );
-    assert.equal(
-      resolveAllowedPhotoUrl(
-        "https://contoh.supabase.co/storage/v1/object/public/umb-care-photos/../rahasia.jpg",
-        ENV,
-      ),
-      null,
-    );
-    assert.equal(
-      resolveAllowedPhotoUrl(
-        "https://contoh.supabase.co/storage/v1/object/public/umb-care-photos/a.exe",
-        ENV,
-      ),
-      null,
-    );
-    assert.equal(resolveAllowedPhotoUrl(null, ENV), null);
-    assert.equal(resolveAllowedPhotoUrl(GOOD, {}), null);
+    assert.equal(resolvePhotoObjectPath("../rahasia.jpg", ENV), null);
+    assert.equal(resolvePhotoObjectPath("tickets/../rahasia.jpg", ENV), null);
+    assert.equal(resolvePhotoObjectPath("/etc/passwd.jpg", ENV), null);
+    assert.equal(resolvePhotoObjectPath("tickets/2027/a.exe", ENV), null);
+    assert.equal(resolvePhotoObjectPath(null, ENV), null);
+    assert.equal(resolvePhotoObjectPath(GOOD, {}), null);
   });
 });
 
@@ -138,6 +138,27 @@ describe("fetchTicketPhoto", () => {
     // Content-type upstream bukan gambar: jatuh ke ekstensi .png yang aman.
     assert.equal(html.status, 200);
     assert.equal(html.contentType, "image/png");
+  });
+
+  it("bucket privat: mengambil object terautentikasi dengan credential server", async () => {
+    let seenUrl = "";
+    let seenHeaders: Record<string, string> | undefined;
+    const result = await fetchTicketPhoto({
+      storedUrl: "tickets/2027/abc.jpg",
+      env: { ...ENV, SUPABASE_SERVICE_ROLE_KEY: "kunci-server-uji" },
+      fetchImpl: async (url, init) => {
+        seenUrl = url;
+        seenHeaders = init.headers;
+        return okFetch();
+      },
+    });
+    assert.equal(result.status, 200);
+    assert.equal(
+      seenUrl,
+      "https://contoh.supabase.co/storage/v1/object/umb-care-photos/tickets/2027/abc.jpg",
+    );
+    assert.equal(seenHeaders?.Authorization, "Bearer kunci-server-uji");
+    assert.equal(seenHeaders?.apikey, "kunci-server-uji");
   });
 
   it("404 bila foto tidak ada", async () => {

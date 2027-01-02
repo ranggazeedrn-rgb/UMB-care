@@ -59,7 +59,7 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b border-white/[0.06] backdrop-blur-md transition-colors duration-300",
+        "sticky top-0 z-40 print:hidden border-b border-white/[0.06] backdrop-blur-md transition-colors duration-300",
         scrolled || menuOpen ? "bg-[#09090B]/80" : "bg-transparent",
       )}
     >

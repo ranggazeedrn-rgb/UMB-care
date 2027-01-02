@@ -138,7 +138,7 @@ describe("penyimpanan foto", () => {
     assert.equal(path, "tickets/2027/550e8400-e29b-41d4-a716-446655440000.jpg");
   });
 
-  it("upload terkonfigurasi mengirim ke bucket dan mengembalikan URL publik", async () => {
+  it("upload terkonfigurasi mengirim ke bucket privat dan mengembalikan path internal", async () => {
     const calls: { url: string; headers: Record<string, string> }[] = [];
     const url = await uploadReportPhoto(
       {
@@ -161,9 +161,10 @@ describe("penyimpanan foto", () => {
         },
       },
     );
+    // Bucket privat: yang disimpan hanya path object internal.
     assert.equal(
       url,
-      "https://contoh.supabase.co/storage/v1/object/public/umb-care-photos/tickets/2027/550e8400-e29b-41d4-a716-446655440000.jpg",
+      "tickets/2027/550e8400-e29b-41d4-a716-446655440000.jpg",
     );
     assert.equal(calls.length, 1);
     assert.ok(!calls[0].url.includes("jahat"));

@@ -452,7 +452,7 @@ function TicketsTab({
                 id={filter.id}
                 value={filter.value}
                 onChange={(event) => filter.set(event.target.value)}
-                className="mt-1 h-9 w-full rounded-xl border border-input bg-background px-2.5 text-xs text-foreground"
+                className="mt-1 min-h-11 w-full rounded-xl border border-input bg-background px-2.5 text-sm text-foreground"
               >
                 {filter.options.map((option) => (
                   <option key={option.value} value={option.value}>

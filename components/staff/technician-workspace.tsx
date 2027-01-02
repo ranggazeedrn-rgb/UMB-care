@@ -156,9 +156,9 @@ export function TechnicianWorkspace({
   isAdmin: boolean;
 }) {
   const { activeHash, selectHash } = useHashRoute("technician", "menunggu");
-  const [divisionFilter, setDivisionFilter] = useState<string>(
-    isAdmin ? "semua" : (userDivisionId ?? "semua"),
-  );
+  // Teknisi sudah terisolasi per divisi di server; filter divisi hanya
+  // untuk admin, jadi tidak ada opsi "Semua divisi" bagi teknisi.
+  const [divisionFilter, setDivisionFilter] = useState<string>("semua");
   const [priorityFilter, setPriorityFilter] = useState<string>("semua");
 
   const counts = useMemo(() => {
@@ -193,25 +193,29 @@ export function TechnicianWorkspace({
         onSelect={selectHash}
         counts={counts}
       />
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="filter-divisi" className={staffLabelClass}>
-            Divisi
-          </label>
-          <select
-            id="filter-divisi"
-            value={divisionFilter}
-            onChange={(event) => setDivisionFilter(event.target.value)}
-            className={`${staffInputClass} mt-1`}
-          >
-            <option value="semua">Semua divisi</option>
-            {divisions.map((division) => (
-              <option key={division.id} value={division.id}>
-                {division.name}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div
+        className={`mt-5 grid gap-4 ${isAdmin ? "sm:grid-cols-2" : "sm:max-w-xs"}`}
+      >
+        {isAdmin ? (
+          <div>
+            <label htmlFor="filter-divisi" className={staffLabelClass}>
+              Divisi
+            </label>
+            <select
+              id="filter-divisi"
+              value={divisionFilter}
+              onChange={(event) => setDivisionFilter(event.target.value)}
+              className={`${staffInputClass} mt-1`}
+            >
+              <option value="semua">Semua divisi</option>
+              {divisions.map((division) => (
+                <option key={division.id} value={division.id}>
+                  {division.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
         <div>
           <label htmlFor="filter-prioritas" className={staffLabelClass}>
             Prioritas

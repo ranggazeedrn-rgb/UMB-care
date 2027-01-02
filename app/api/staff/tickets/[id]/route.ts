@@ -6,6 +6,7 @@ import {
 } from "@/db/staff";
 import { requireApiStaff } from "@/lib/session";
 import {
+  deleteReportPhoto,
   PhotoValidationError,
   StorageNotConfiguredError,
   uploadReportPhoto,
@@ -104,13 +105,9 @@ export async function PATCH(
       if (error instanceof StorageNotConfiguredError) {
         return Response.json({ error: error.message }, { status: 503 });
       }
+      console.error("Unggah foto bukti perbaikan gagal:", error);
       return Response.json(
-        {
-          error:
-            error instanceof Error
-              ? error.message
-              : "Unggah foto bukti gagal. Coba lagi.",
-        },
+        { error: "Unggah foto bukti gagal. Coba lagi." },
         { status: 502 },
       );
     }
@@ -120,6 +117,10 @@ export async function PATCH(
     await updateStaffTicket(getDb(), actor, id, input);
     return Response.json({ ok: true });
   } catch (error) {
+    // Foto resolusi yang terlanjur terunggah dibersihkan agar tidak orphan.
+    if (input.resolutionPhotoUrl) {
+      await deleteReportPhoto(input.resolutionPhotoUrl).catch(() => false);
+    }
     if (error instanceof StaffActionError) {
       return Response.json({ error: error.message }, { status: error.status });
     }
